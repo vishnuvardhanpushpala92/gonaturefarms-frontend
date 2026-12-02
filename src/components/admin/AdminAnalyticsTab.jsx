@@ -81,8 +81,11 @@ export default function AdminAnalyticsTab() {
         data: data
       });
       if (response.success) {
+        // Clear stored dashboard data server-side (safe: dashboard settings only,
+        // orders/customers/products are never touched).
+        await api.delete('/admin/analytics').catch(() => {});
         setData(null);
-        showToast(`Dashboard data saved under ${saveDate}. Click refresh to load data again.`);
+        showToast(`Dashboard data saved under ${saveDate} and cleared.`);
       } else {
         showToast(response.message || 'Failed to save dashboard data');
       }

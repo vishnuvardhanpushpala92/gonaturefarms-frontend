@@ -28,11 +28,7 @@ export default function HeroSlider() {
     }
   }, [slides]);
 
-  useEffect(() => {
-    if (slides.length < 2) return;
-    const timer = setInterval(() => setIndex((i) => (i + 1) % slides.length), 5000);
-    return () => clearInterval(timer);
-  }, [slides.length]);
+  // Manual navigation only — no autoplay, image stays until user interacts.
 
   const goToSlide = (newIndex) => {
     setIndex(newIndex);
