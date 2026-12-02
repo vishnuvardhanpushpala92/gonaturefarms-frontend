@@ -56,7 +56,7 @@ export default function Header({ search, onSearch, onOpenCart, blinkLogin, blink
 
   return (
     <header style={{ backgroundColor: isAdminPage ? undefined : (settings.hdr_bg || undefined), fontSize: `${headerFontSize}px` }}>
-      <div className="brand" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', textDecoration: 'none' }}>
+      <div className="brand" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', textDecoration: 'none', minWidth: 0 }}>
         <div className="brand-logo-wrapper">
           <div className="brand-logo-orbit">
             <div className="orbit-leaf leaf-1"></div>
