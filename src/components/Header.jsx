@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useSite } from '../context/SiteContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
@@ -14,6 +14,20 @@ export default function Header({ search, onSearch, onOpenCart, blinkLogin, blink
   const isAdminPage = location.pathname.startsWith('/admin');
   const headerFontSize = settings.hdr_font_size || '16';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const headerRef = useRef(null);
+
+  // Publish actual header height so fixed-header pages can offset content.
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const update = () => {
+      document.documentElement.style.setProperty('--hdr-h', `${el.offsetHeight}px`);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const getImageUrl = (imgUrl) => {
     if (!imgUrl) return '';
@@ -55,7 +69,7 @@ export default function Header({ search, onSearch, onOpenCart, blinkLogin, blink
   };
 
   return (
-    <header style={{ backgroundColor: isAdminPage ? undefined : (settings.hdr_bg || undefined), fontSize: `${headerFontSize}px` }}>
+    <header ref={headerRef} style={{ backgroundColor: isAdminPage ? undefined : (settings.hdr_bg || undefined), fontSize: `${headerFontSize}px` }}>
       <div className="brand" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', textDecoration: 'none', minWidth: 0 }}>
         <div className="brand-logo-wrapper">
           <div className="brand-logo-orbit">
