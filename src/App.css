@@ -1584,7 +1584,7 @@ footer{background:var(--ftr-bg);color:var(--ftr-text);margin-top:30px;transition
 /* ── RESPONSIVE ─────────────────────────────────────────────── */
 @media(max-width:767px){
   /* Two-row mobile header: row 1 brand identity, row 2 nav icons */
-  header{position:sticky;padding:10px 3% 12px;height:auto;flex-wrap:wrap;row-gap:8px;}
+  header{position:sticky;top:0;z-index:1000;padding:10px 3% 12px;height:auto;flex-wrap:wrap;row-gap:8px;}
   .main-content{padding-top:0;}
   .brand{order:1;width:100%;gap:10px;min-width:0;flex-shrink:1;align-items:center;}
   .brand-logo-wrapper{flex:0 0 33%;width:33%;max-width:76px;aspect-ratio:1/1;height:auto;display:flex;align-items:center;justify-content:center;}
