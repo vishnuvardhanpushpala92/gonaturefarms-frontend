@@ -32,7 +32,11 @@ export default function AdminReturnPolicyPanel() {
   const save = async (p) => {
     setSavingId(p.id);
     try {
-      await api.put(`/products/${p.id}`, { ...p, returnPolicy: policies[p.id] });
+      // Strip snake_case duplicates so the backend receives one authoritative value.
+      const payload = { ...p, returnPolicy: policies[p.id] };
+      delete payload.return_policy;
+      delete payload.return_eligible;
+      await api.put(`/products/${p.id}`, payload);
       showToast(`Policy updated for ${p.name}`);
     } catch (e) {
       showToast(e?.userMessage || 'Failed to update policy');

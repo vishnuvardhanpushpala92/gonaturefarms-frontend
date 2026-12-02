@@ -70,7 +70,8 @@ export default function AdminProductsTab() {
     setForm({
       name: p.name, description: p.description || '', price: p.price, mrp: p.mrp, gst: p.gst,
       hsn: p.hsn || '', cat: p.cat || '', imgUrl: p.imgUrl || p.img_url || '', status: p.status,
-      returnPolicy: p.returnPolicy || (p.returnEligible === false ? 'NON_RETURNABLE' : 'RETURNABLE'),
+      returnPolicy: p.returnPolicy || p.return_policy
+        || ((p.returnEligible ?? p.return_eligible) === false ? 'NON_RETURNABLE' : 'RETURNABLE'),
       additionalImages: (() => {
         const raw = p.additionalImages ?? p.additional_images;
         if (!raw) return [];
