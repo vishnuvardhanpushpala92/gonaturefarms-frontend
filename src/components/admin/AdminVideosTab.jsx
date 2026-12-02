@@ -239,7 +239,7 @@ export default function AdminVideosTab() {
               {products
                 .filter(p => 
                   p.name.toLowerCase().includes(productSearch.toLowerCase()) ||
-                  (p.category && p.category.toLowerCase().includes(productSearch.toLowerCase()))
+                  ((p.cat || p.category || '').toLowerCase().includes(productSearch.toLowerCase()))
                 )
                 .map(p => (
                   <div
