@@ -70,9 +70,9 @@ export default function Header({ search, onSearch, onOpenCart, blinkLogin, blink
             <img src={getImageUrl(logoUrl)} alt="Go Nature Farms" className="brand-logo-img" loading="eager" />
           </div>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
-          <span style={{ fontSize: '1.3rem', fontWeight: '700', color: '#2d5a27', fontFamily: 'Georgia, serif' }}>Go Nature Farms</span>
-          <span style={{ fontSize: '0.7rem', fontWeight: '500', color: '#4a7c4f', letterSpacing: '1px', textTransform: 'uppercase' }}>Nature is Our future & Forever</span>
+        <div className="brand-text" style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2, minWidth: 0 }}>
+          <span className="brand-name">Go Nature Farms</span>
+          <span className="brand-tag">Nature is Our future &amp; Forever</span>
         </div>
       </div>
 

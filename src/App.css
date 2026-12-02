@@ -912,9 +912,11 @@ a{text-decoration:none;color:inherit;}
 
 /* ── HEADER ────────────────────────────────────────────────── */
 header{background:var(--hdr-bg);padding:0 5%;position:fixed;top:0;left:0;right:0;z-index:1000;border-bottom:1px solid var(--border);height:68px;display:flex;align-items:center;justify-content:space-between;transition:background .3s;box-shadow:0 2px 4px rgba(0,0,0,0.05);}
-.brand-text h1{font-family:'Playfair Display',serif;font-size:clamp(1rem, 2.5vw, 1.45rem);font-weight:800;color:var(--hdr-brand-color,var(--p));line-height:1.15;letter-spacing:.3px;}
+.brand-text{display:flex;flex-direction:column;line-height:1.2;min-width:0;}
+.brand-name{font-size:1.3rem;font-weight:700;color:#2d5a27;font-family:Georgia,serif;white-space:nowrap;}
+.brand-tag{font-size:.7rem;font-weight:500;color:#4a7c4f;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;}
 .brand{display:flex;align-items:center;gap:12px;cursor:pointer;}
-.brand-text span{font-size:.6rem;letter-spacing:2px;color:var(--muted);font-weight:600;text-transform:uppercase;display:block;}
+.brand-tag{display:block;}
 .nav-right{display:flex;align-items:center;gap:8px;}
 .mobile-menu-btn{display:none;}
 .search-wrap{position:relative;}
@@ -1581,14 +1583,18 @@ footer{background:var(--ftr-bg);color:var(--ftr-text);margin-top:30px;transition
 
 /* ── RESPONSIVE ─────────────────────────────────────────────── */
 @media(max-width:767px){
-  header{padding:0 4%;height:auto;padding:12px 4%;}
-  .brand-text h1{font-size:1.2rem;}
-  .brand-text span{font-size:.55rem;}
+  header{padding:0 3%;height:60px;}
+  .main-content{padding-top:60px;}
+  .brand{gap:8px;min-width:0;flex-shrink:1;}
+  .brand-logo-wrapper{width:44px;height:44px;flex-shrink:0;}
+  .brand-logo-container{width:40px;height:40px;}
+  .brand-name{font-size:1rem;max-width:110px;overflow:hidden;text-overflow:ellipsis;}
+  .brand-tag{display:none;}
   .search-wrap{display:none;}
-  .nav-right{display:flex !important;gap:6px;}
+  .nav-right{display:flex !important;gap:4px;flex-wrap:nowrap;flex-shrink:0;}
   .mobile-menu-btn{display:none !important;}
   .mobile-menu{display:none !important;}
-  .hbtn{padding:6px 12px;font-size:.72rem;}
+  .hbtn{min-width:36px;min-height:36px;padding:6px 8px;font-size:.7rem;border-radius:10px;justify-content:center;}
   .hbtn span{display:none;}
   .cart-drawer{width:100%;right:-100%;}
   .slide-content h2{font-size:1.8rem;}
@@ -1634,15 +1640,16 @@ footer{background:var(--ftr-bg);color:var(--ftr-text);margin-top:30px;transition
   .section{padding:48px 32px;}
 }
 @media(max-width:480px){
-  header{padding:10px 3%;}
-  .brand{gap:8px;}
-  #main-logo{width:50px;height:50px;}
-  .brand-text h1{font-size:1rem;}
-  .brand-text span{font-size:.5rem;}
-  .nav-right{gap:4px;}
-  .hbtn{padding:5px 10px;font-size:.7rem;}
+  header{padding:0 3%;height:56px;}
+  .main-content{padding-top:56px;}
+  .brand{gap:6px;}
+  .brand-logo-wrapper{width:40px;height:40px;}
+  .brand-logo-container{width:36px;height:36px;}
+  .brand-name{font-size:.92rem;max-width:96px;}
+  .nav-right{gap:3px;}
+  .hbtn{min-width:34px;min-height:34px;padding:5px 6px;}
   .modal-box{max-width:90vw;padding:18px;}
-  .hbtn svg{width:14px;height:14px;}
+  .hbtn svg{width:15px;height:15px;}
   .pgrid{grid-template-columns:repeat(2,1fr)!important;gap:10px!important;}
   .pcard{min-height:300px;}
   .pcard-img{height:130px;aspect-ratio:1/1;}
