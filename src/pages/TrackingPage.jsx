@@ -208,13 +208,27 @@ export default function TrackingPage() {
                 
                 <div className="order-items">
                   <h4>Items:</h4>
-                  {order.items && order.items.map((item, index) => (
-                    <div key={item.id || `${item.name}-${index}`} className="order-item">
-                      <span>{item.name}</span>
-                      <span>Qty: {item.quantity}</span>
-                      <span>₹{item.price}</span>
-                    </div>
-                  ))}
+                  {order.items && order.items.map((item, index) => {
+                    const imgSrc = item.product_image || item.productImage;
+                    return (
+                      <div key={item.id || `${item.name}-${index}`} className="order-item" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        {imgSrc ? (
+                          <img
+                            src={imgSrc}
+                            alt={item.name}
+                            style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 8, flexShrink: 0 }}
+                            onError={(e) => { e.target.style.display = 'none'; }}
+                          />
+                        ) : (
+                          <div style={{ width: 44, height: 44, borderRadius: 8, background: '#f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem', flexShrink: 0 }}>🌿</div>
+                        )}
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontWeight: 600 }}>{item.name}</div>
+                          <div style={{ fontSize: '.8rem', color: 'var(--muted)' }}>Qty: {item.quantity} · ₹{item.price}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
                 
                 <div className="order-total">
