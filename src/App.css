@@ -877,7 +877,7 @@ html,body{font-family:'Inter',sans-serif;background:#ffffff;color:var(--text);li
 .scroll-top.show{opacity:1;pointer-events:all;}
 
 /* ── WHATSAPP FLOAT ───────────────────────────────────────── */
-.wa-float{position:fixed;bottom:20px;right:20px;width:52px;height:52px;background:#25d366;border-radius:50%;border:none;cursor:pointer;box-shadow:0 4px 20px rgba(37,211,102,.4);z-index:798;display:flex;align-items:center;justify-content:center;transition:all .3s;max-width:60px;max-height:60px;}
+.wa-float{position:fixed;bottom:32px;right:20px;width:52px;height:52px;background:#25d366;border-radius:50%;border:none;cursor:pointer;box-shadow:0 4px 20px rgba(37,211,102,.4);z-index:798;display:flex;align-items:center;justify-content:center;transition:all .3s;max-width:60px;max-height:60px;}
 .wa-float:hover{transform:scale(1.08);}
 .wa-float svg{width:26px;height:26px;fill:#fff;}
 @media(max-width:767px){
