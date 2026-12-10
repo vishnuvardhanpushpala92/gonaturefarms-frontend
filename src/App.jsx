@@ -22,6 +22,9 @@ const TrackingPage = lazy(() => import('./pages/TrackingPage.jsx'));
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage.jsx'));
 const TransactionPage = lazy(() => import('./pages/TransactionPage.jsx'));
 const SitePage = lazy(() => import('./pages/SitePage.jsx'));
+const FaqPage = lazy(() => import('./pages/FaqPage.jsx'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'));
+const ContactPage = lazy(() => import('./pages/ContactPage.jsx'));
 
 function MainLayout({ children, showHeader = true }) {
   const [search, setSearch] = useState('');
@@ -124,12 +127,16 @@ export default function App() {
         <Route path="/dashboard" element={<MainLayout><CustomerDashboard /></MainLayout>} />
         <Route path="/transaction" element={<MainLayout><TransactionPage /></MainLayout>} />
         <Route path="/page/:slug" element={<MainLayout><SitePage /></MainLayout>} />
+        <Route path="/faq" element={<MainLayout><FaqPage /></MainLayout>} />
+        <Route path="/contact-us" element={<MainLayout><ContactPage /></MainLayout>} />
+        <Route path="/contact" element={<MainLayout><ContactPage /></MainLayout>} />
+        <Route path="/track-order" element={<MainLayout><TrackingPage /></MainLayout>} />
         {/* Single-segment slugs (e.g. /privacy-policy) resolve to dynamic
             pages/policies; known routes above take precedence. */}
         <Route path="/:slug" element={<MainLayout><SitePage /></MainLayout>} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/admin" element={<AdminPage />} />
-        <Route path="*" element={<MainLayout><HomePage /></MainLayout>} />
+        <Route path="*" element={<MainLayout><NotFoundPage /></MainLayout>} />
       </Routes>
     </Suspense>
   );

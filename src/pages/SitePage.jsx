@@ -19,9 +19,23 @@ export default function SitePage() {
     setState('loading');
     setPage(null);
 
+    // Friendly slug → policy-type aliases so footer links like
+    // /privacy-policy or /terms-and-conditions resolve correctly.
+    const POLICY_ALIASES = {
+      privacy: 'PRIVACY_POLICY', 'privacy-policy': 'PRIVACY_POLICY',
+      terms: 'TERMS_CONDITIONS', 'terms-policy': 'TERMS_CONDITIONS',
+      'terms-conditions': 'TERMS_CONDITIONS', 'terms-and-conditions': 'TERMS_CONDITIONS',
+      refund: 'REFUND_POLICY', 'refund-policy': 'REFUND_POLICY',
+      shipping: 'SHIPPING_POLICY', 'shipping-policy': 'SHIPPING_POLICY',
+      cancellation: 'CANCELLATION_POLICY', 'cancellation-policy': 'CANCELLATION_POLICY',
+      'return-policy': 'RETURN_POLICY', returns: 'RETURN_POLICY'
+    };
+
     const tryPolicies = async () => {
-      // Try the slug as-is and common policy-type casings/variants
+      // Try the slug as-is, common casings, and known policy aliases
+      const alias = POLICY_ALIASES[slug.toLowerCase()];
       const candidates = [slug, slug.toUpperCase(), slug.toLowerCase().replace(/-/g, '_').toUpperCase()];
+      if (alias) candidates.push(alias);
       for (const type of [...new Set(candidates)]) {
         try {
           const { data } = await api.get(`/policies/${encodeURIComponent(type)}`);

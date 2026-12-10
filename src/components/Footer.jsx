@@ -76,11 +76,13 @@ export default function Footer({ onOpenSupport }) {
       return;
     }
     
-    // Handle hash links (scroll to section)
+    // Handle hash links (scroll to section; fall back to the matching route)
     if (url.startsWith('#')) {
       const element = document.getElementById(url.substring(1));
       if (element) {
         element.scrollIntoView({ behavior: 'smooth' });
+      } else {
+        navigate(`/${url.substring(1)}`);
       }
       return;
     }
@@ -204,7 +206,7 @@ export default function Footer({ onOpenSupport }) {
             // Default customer care links if none are added
             <>
               <a href="#" onClick={(e) => { e.preventDefault(); openSupport(); }}>Contact Support</a>
-              <a href="#faq">FAQ</a>
+              <a href="/faq" onClick={(e) => handleLinkClick('/faq', e)}>FAQ</a>
             </>
           )}
         </div>

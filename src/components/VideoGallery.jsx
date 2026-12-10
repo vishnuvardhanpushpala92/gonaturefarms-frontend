@@ -51,8 +51,6 @@ export default function VideoGallery({ onOpenCart }) {
   const { videos: initialVideos, products: siteProducts, loaded, backendDown, layout } = useSite();
   const [mounted, setMounted] = useState(false);
   const carouselRef = useRef(null);
-  const videoRefs = useRef({});
-  const [playingVideoId, setPlayingVideoId] = useState(null);
   const [showTimeoutMessage, setShowTimeoutMessage] = useState(false);
   const [fullscreenVideo, setFullscreenVideo] = useState(null);
   const { isAuthenticated } = useAuth();
@@ -88,18 +86,6 @@ export default function VideoGallery({ onOpenCart }) {
     setFullscreenVideo(video);
   };
 
-  // Handle video play state
-  const handleVideoPlay = (videoId) => {
-    setPlayingVideoId(videoId);
-  };
-
-  // Handle video pause state
-  const handleVideoPause = (videoId) => {
-    if (playingVideoId === videoId) {
-      setPlayingVideoId(null);
-    }
-  };
-
   // Scroll one card-width at a time for smooth carousel paging
   const scrollByCards = (direction) => {
     const el = carouselRef.current;
@@ -122,26 +108,6 @@ export default function VideoGallery({ onOpenCart }) {
     return (siteProducts || []).find((p) => String(p.id) === String(pid)) || null;
   };
 
-  // Muted looping playback: only play videos currently in the viewport so
-  // several carousel items don't stream at once.
-  useEffect(() => {
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        const el = entry.target;
-        if (entry.isIntersecting) {
-          const p = el.play();
-          if (p && p.catch) p.catch(() => {});
-        } else {
-          el.pause();
-        }
-      });
-    }, { threshold: 0.5 });
-    Object.values(videoRefs.current).forEach((el) => {
-      if (el) observer.observe(el);
-    });
-    return () => observer.disconnect();
-  }, [videos]);
-
   const [posterStates, setPosterStates] = useState({});
 
   const handlePosterError = (videoId) => {
@@ -153,13 +119,6 @@ export default function VideoGallery({ onOpenCart }) {
   const getVideoUrl = (filePath) => {
     if (!filePath) return '';
     // Return clean URL to avoid caching issues
-    return filePath;
-  };
-
-  // Get video URL from video object (handle both snake_case and camelCase)
-  const getVideoUrlFromVideo = (video) => {
-    const filePath = video.file_path || video.filePath;
-    if (!filePath) return '';
     return filePath;
   };
 
@@ -354,27 +313,20 @@ export default function VideoGallery({ onOpenCart }) {
                     </div>
                   ) : (
                     <>
-                      {/* Muted looping vertical video; IntersectionObserver
-                          plays only visible cards. Click opens full player. */}
-                      <video
-                        ref={(el) => { videoRefs.current[video.id] = el; }}
-                        src={getVideoUrlFromVideo(video)}
-                        poster={posterUrl}
-                        preload="metadata"
-                        autoPlay
-                        loop
-                        muted
-                        playsInline
-                        width="280"
-                        height="500"
+                      {/* Poster thumbnail only — videos never autoplay.
+                          Click opens the full player with sound. */}
+                      <img
+                        src={posterUrl}
+                        alt={video.title || 'Go Nature Farms video'}
+                        loading="lazy"
                         style={{
                           width: '100%',
                           height: '100%',
                           objectFit: 'cover',
-                          cursor: 'pointer'
+                          display: 'block'
                         }}
                       />
-                      
+
                       {/* Play overlay — click for sound / full player */}
                       <div 
                         style={{
