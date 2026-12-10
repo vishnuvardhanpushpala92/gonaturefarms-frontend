@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api from '../api/client';
 import HeroSlider from '../components/HeroSlider.jsx';
 import PromoStrip from '../components/PromoStrip.jsx';
-import CategorySection from '../components/CategorySection.jsx';
 import ProductGrid from '../components/ProductGrid.jsx';
 import VideoGallery from '../components/VideoGallery.jsx';
 import Footer from '../components/Footer.jsx';
@@ -75,23 +73,6 @@ export default function HomePage({ onOpenCart, search }) {
   const { setItemAddedCallback } = useCart();
   const { showTimeoutMessage, backendDown } = useSite();
   const navigate = useNavigate();
-
-  // Shared category selection: circular section + product grid filter buttons
-  // stay in sync. Categories are fetched once here and passed down so the
-  // grid no longer issues its own duplicate request.
-  const [activeCategory, setActiveCategory] = useState('All');
-  const [categoryNames, setCategoryNames] = useState([]);
-
-  useEffect(() => {
-    api.get('/products/categories')
-      .then(({ data }) => {
-        const names = (data?.categories || []).map((c) =>
-          typeof c === 'string' ? c : (c && (c.name || c.label)) || String(c)
-        ).filter(Boolean);
-        if (names.length > 0) setCategoryNames(names);
-      })
-      .catch(() => {});
-  }, []);
 
   // Check if admin session is valid for preview navigation
   const isPreviewModeEnabled = isAdmin && isTimerActive && !isSessionExpired && !isLocked;
@@ -173,19 +154,8 @@ export default function HomePage({ onOpenCart, search }) {
         <PromoStrip />
         <ScrollingBlocks />
       </div>
-      <CategorySection
-        categories={categoryNames}
-        activeCategory={activeCategory}
-        onSelect={setActiveCategory}
-      />
       <div id="products">
-        <ProductGrid
-          search={search}
-          onOpenCart={onOpenCart}
-          categories={categoryNames}
-          activeCat={activeCategory}
-          onCategoryChange={setActiveCategory}
-        />
+        <ProductGrid search={search} onOpenCart={onOpenCart} />
       </div>
       <VideoGallery onOpenCart={onOpenCart} />
       <Footer />
