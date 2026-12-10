@@ -132,20 +132,48 @@ export default function ProductGrid({ search, onOpenReviews, onOpenCart, categor
     }
   }, [activeCat, localSearch]);
 
+  // Full unfiltered catalog, fetched once and cached for instant
+  // client-side category switching (no API call per click).
+  const allProductsRef = useRef(null);
+  useEffect(() => {
+    let cancelled = false;
+    api.get('/products')
+      .then(({ data }) => {
+        if (!cancelled) allProductsRef.current = data.products || [];
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
   // Use products from SiteContext initially, then load filtered products
   useEffect(() => {
-    if (loaded && initialProducts.length > 0) {
+    // Don't clobber an active category/search view when homepage data refreshes
+    if (loaded && initialProducts.length > 0 && activeCat === 'All' && !localSearch) {
       setProducts(initialProducts);
       setLoading(false);
     }
-  }, [loaded, initialProducts]);
+  }, [loaded, initialProducts, activeCat, localSearch]);
 
   useEffect(() => {
-    if (activeCat !== 'All' || localSearch) {
+    if (localSearch) {
+      // Search stays server-side for full accuracy
       load();
-    } else if (loaded) {
-      setProducts(initialProducts);
+      return;
+    }
+    if (activeCat === 'All') {
+      if (loaded) {
+        setProducts(initialProducts);
+        setLoading(false);
+      }
+      return;
+    }
+    const cached = allProductsRef.current;
+    if (cached) {
+      // Instant client-side filter — same exact `cat` match the backend uses
+      setProducts(cached.filter((p) => p.cat === activeCat));
       setLoading(false);
+    } else {
+      load(); // catalog cache not ready yet — fall back to API
     }
   }, [activeCat, localSearch, loaded, initialProducts, load]);
   

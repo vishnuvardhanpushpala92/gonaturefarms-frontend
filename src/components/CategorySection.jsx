@@ -41,16 +41,27 @@ function CategorySection({ categories = [], activeCategory = 'All', onSelect }) 
       onClick={() => onSelect && onSelect(key)}
       aria-pressed={activeCategory === key}
     >
-      <span className="cat-img-wrap">
-        {img ? (
-          <img src={getImageUrl(img)} alt={label} loading="lazy" />
-        ) : (
-          <span className="cat-img-fallback" aria-hidden="true">
-            {isAll ? 'All' : String(label).charAt(0).toUpperCase()}
+      {isAll ? (
+        // "All Products" has no category image — render the label only,
+        // aligned with the other category names (no circle/ring).
+        <>
+          <span className="cat-img-spacer" aria-hidden="true" />
+          <span className="cat-name">{label}</span>
+        </>
+      ) : (
+        <>
+          <span className="cat-img-wrap">
+            {img ? (
+              <img src={getImageUrl(img)} alt={label} loading="lazy" />
+            ) : (
+              <span className="cat-img-fallback" aria-hidden="true">
+                {String(label).charAt(0).toUpperCase()}
+              </span>
+            )}
           </span>
-        )}
-      </span>
-      <span className="cat-name">{label}</span>
+          <span className="cat-name">{label}</span>
+        </>
+      )}
     </button>
   );
 
