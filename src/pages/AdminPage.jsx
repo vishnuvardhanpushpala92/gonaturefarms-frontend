@@ -5,6 +5,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import AdminAnalyticsTab from '../components/admin/AdminAnalyticsTab.jsx';
 import AdminProductsTab from '../components/admin/AdminProductsTab.jsx';
 import AdminOrdersTab from '../components/admin/AdminOrdersTab.jsx';
+import AdminPaymentsTab from '../components/admin/AdminPaymentsTab.jsx';
 import AdminCouponsTab from '../components/admin/AdminCouponsTab.jsx';
 import AdminReviewsTab from '../components/admin/AdminReviewsTab.jsx';
 import AdminSupportTab from '../components/admin/AdminSupportTab.jsx';
@@ -30,6 +31,7 @@ import CheckoutModal from '../components/CheckoutModalNew.jsx';
 const TABS = [
   { key: 'analytics', label: 'Dashboard' },
   { key: 'orders', label: 'Orders' },
+  { key: 'payments', label: 'Payment Settings', icon: '💳' },
   { key: 'coupons', label: 'Coupons' },
   { key: 'support', label: 'Support' },
   { key: 'complaints', label: 'Customer Complaints' },
@@ -169,7 +171,7 @@ export default function AdminPage() {
       <div className="admin-tabs">
         {TABS.map((t) => (
           <button key={t.key} className={`fbtn${tab === t.key ? ' active' : ''}`} onClick={() => setTab(t.key)}>
-            {t.label}
+            {t.icon && <span style={{ marginRight: 6 }}>{t.icon}</span>}{t.label}
           </button>
         ))}
       </div>
@@ -179,6 +181,7 @@ export default function AdminPage() {
       {tab === 'analytics' && <AdminAnalyticsTab />}
       {tab === 'products' && <AdminProductsTab />}
       {tab === 'orders' && <AdminOrdersTab />}
+      {tab === 'payments' && <AdminPaymentsTab />}
       {tab === 'returns' && <AdminReturnsTab />}
       {tab === 'coupons' && <AdminCouponsTab />}
       {tab === 'reviews' && <AdminReviewsTab />}

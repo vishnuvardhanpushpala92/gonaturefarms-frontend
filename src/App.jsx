@@ -89,26 +89,6 @@ function MainLayout({ children, showHeader = true }) {
       <FloatingThemePanel />
       <button
         className="btn-support-fab"
-        style={{
-          position: 'fixed',
-          bottom: 170, // above FloatingCart (bottom:100 + 54px height + 16px gap)
-          right: 20,
-          zIndex: 999,
-          borderRadius: '50%',
-          width: 54,
-          height: 54,
-          backgroundColor: '#16a34a',
-          color: 'white',
-          border: 'none',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-          transition: 'transform 0.2s, box-shadow 0.2s'
-        }}
-        onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.1)'; e.currentTarget.style.boxShadow = '0 6px 16px rgba(0,0,0,0.25)'; }}
-        onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)'; }}
         onClick={() => setSupportOpen(true)}
         title="Contact Support"
         aria-label="Contact Support"

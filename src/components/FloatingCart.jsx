@@ -22,27 +22,7 @@ export default function FloatingCart({ onClick, blinkCart }) {
   return (
     <button
       onClick={handleClick}
-      className={blinkCart ? 'blink-alert' : ''}
-      style={{
-        position: 'fixed',
-        bottom: 100,
-        right: 20,
-        zIndex: 999,
-        borderRadius: '50%',
-        width: 54,
-        height: 54,
-        backgroundColor: '#16a34a',
-        color: 'white',
-        border: 'none',
-        cursor: 'pointer',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-        transition: 'transform 0.2s',
-      }}
-      onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.1)'}
-      onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+      className={`fab-cart${blinkCart ? ' blink-alert' : ''}`}
       title="View Cart"
     >
       <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
