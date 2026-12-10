@@ -3,6 +3,7 @@ import CheckoutModal from './components/CheckoutModalNew';
 import CartDrawer from './components/CartDrawer.jsx';
 import FloatingCart from './components/FloatingCart.jsx';
 import WhatsAppFloat from './components/WhatsAppFloat.jsx';
+import FloatingThemePanel from './components/FloatingThemePanel.jsx';
 import SupportModal from './components/SupportModal.jsx';
 import ReviewModal from './components/ReviewModal.jsx';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
@@ -84,6 +85,7 @@ function MainLayout({ children, showHeader = true }) {
       <ReviewModal product={reviewProduct} onClose={() => setReviewProduct(null)} />
       <FloatingCart onClick={handleOpenCart} blinkCart={blinkCart} />
       <WhatsAppFloat />
+      <FloatingThemePanel />
       <button
         className="btn-support-fab"
         style={{
