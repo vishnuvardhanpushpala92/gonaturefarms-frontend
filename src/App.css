@@ -1535,12 +1535,12 @@ header{background:var(--hdr-bg);padding:0 5%;position:fixed;top:0;left:0;right:0
 /* ── FLOATING THEME PANEL ───────────────────────────────────── */
 /* Theme switcher — right side, directly above the Customer Care FAB
    (care occupies bottom 170–224, cart 100–154, WhatsApp 32–84) */
-.floating-theme-panel{position:fixed;right:20px;bottom:236px;z-index:1000;}
+.floating-theme-panel{position:fixed;left:20px;bottom:20px;z-index:1000;}
 .theme-toggle-btn{width:52px;height:52px;background:var(--p);border:none;border-radius:50%;cursor:pointer;font-size:24px;box-shadow:var(--shadow-lg);transition:all .3s;display:flex;align-items:center;justify-content:center;}
 .theme-toggle-btn:hover{transform:scale(1.1);box-shadow:0 12px 32px rgba(45,90,39,.3);}
 /* Popover opens to the LEFT of the toggle so it never overflows the
    right viewport edge or covers the Customer Care / cart buttons */
-.theme-panel-content{position:absolute;right:64px;bottom:0;left:auto;background:#fff;border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);width:240px;max-width:calc(100vw - 100px);padding:18px;animation:panelSlide .3s ease;}
+.theme-panel-content{position:absolute;left:64px;bottom:0;right:auto;background:#fff;border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);width:240px;max-width:calc(100vw - 100px);padding:18px;animation:panelSlide .3s ease;}
 @keyframes panelSlide{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 .theme-panel-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);}
 .theme-panel-header span{font-size:.9rem;font-weight:700;color:var(--text);}
@@ -2101,11 +2101,11 @@ select option {
   border-color: #e2e8f0 !important;
 }
 
-/* Theme switcher — mobile sizing (kept aligned with the right-side FAB column) */
+/* Theme switcher — mobile sizing (bottom-left, popover opens rightward) */
 @media(max-width:767px){
-  .floating-theme-panel{right:20px;bottom:228px;}
+  .floating-theme-panel{left:16px;bottom:88px;}
   .theme-toggle-btn{width:48px;height:48px;font-size:20px;}
-  .theme-panel-content{right:56px;width:200px;max-width:calc(100vw - 90px);}
+  .theme-panel-content{left:56px;right:auto;width:200px;max-width:calc(100vw - 90px);}
 }
 
 /* ===== Dynamic site pages (/page/:slug) ===== */
