@@ -68,25 +68,27 @@ export const getResponsiveImageUrls = (url) => {
   };
 };
 
-// Get optimized video thumbnail from Cloudinary
+// Get first-frame thumbnail from a Cloudinary video URL.
+// Cloudinary serves video stills via the so_0 transformation and a .jpg
+// output format — transformations must live in the path after /upload/.
 export const getVideoThumbnailUrl = (videoUrl, width = 400, height = 300) => {
   if (!videoUrl || !isCloudinaryUrl(videoUrl)) return null;
-  
+
   try {
     const urlObj = new URL(videoUrl);
     const pathParts = urlObj.pathname.split('/');
+    const uploadIndex = pathParts.indexOf('upload');
+    if (uploadIndex === -1) return null;
+
     const filename = pathParts[pathParts.length - 1];
     const nameWithoutExt = filename.substring(0, filename.lastIndexOf('.'));
-    const folderPath = pathParts.slice(0, pathParts.length - 1).join('/');
-    
-    urlObj.pathname = `${folderPath}/${nameWithoutExt}.jpg`;
-    urlObj.searchParams.set('so', '0'); // Get first frame
-    urlObj.searchParams.set('w', width);
-    urlObj.searchParams.set('h', height);
-    urlObj.searchParams.set('c', 'fill');
-    urlObj.searchParams.set('q', '80');
-    urlObj.searchParams.set('f', 'jpg');
-    
+    pathParts[pathParts.length - 1] = `${nameWithoutExt}.jpg`;
+
+    const transformations = `so_0,c_fill,w_${width},h_${height},q_80,f_jpg`;
+    pathParts.splice(uploadIndex + 1, 0, transformations);
+    urlObj.pathname = pathParts.join('/');
+    urlObj.search = '';
+
     return urlObj.toString();
   } catch (e) {
     console.warn('Failed to generate video thumbnail:', videoUrl, e);
