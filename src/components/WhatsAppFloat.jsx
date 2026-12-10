@@ -17,7 +17,11 @@ export default function WhatsAppFloat() {
         const num = (s.whatsapp_number || s.whatsappNumber || '').replace(/\D/g, '');
         const cc = (s.whatsapp_country_code || s.whatsappCountryCode || '91').replace(/\D/g, '');
         if (num) {
-          setHref(`https://wa.me/${cc}${num}?text=${encodeURIComponent('Hello Go Nature Farms, I would like to know more about your products.')}`);
+          // Avoid double country code if the stored number already includes it
+          const phone = num.startsWith(cc) && num.length > 10 ? num : `${cc}${num}`;
+          const message = s.whatsapp_welcome_message || s.whatsappWelcomeMessage ||
+            'Hello! I have a question about your products.';
+          setHref(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`);
         }
       })
       .catch(() => {});
