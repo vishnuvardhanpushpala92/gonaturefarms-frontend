@@ -83,7 +83,11 @@ export default function ProductCard({ product, onOpenReviews, onEdit, onDelete, 
     }
   };
 
-  const isOutOfStock = hasVariants && selectedVariant && selectedVariant.stock === 0;
+  // Availability: prefer the selected variant's stock, fall back to the
+  // product-level stock. null/undefined means stock is untracked -> available.
+  const variantStock = hasVariants && selectedVariant ? selectedVariant.stock : null;
+  const stockQty = variantStock != null ? variantStock : product.stock;
+  const isOutOfStock = stockQty != null && stockQty <= 0;
 
   const discountPct = product.mrp && product.mrp > displayPrice
     ? Math.round(((product.mrp - displayPrice) / product.mrp) * 100)
@@ -210,6 +214,16 @@ export default function ProductCard({ product, onOpenReviews, onEdit, onDelete, 
             color: (product.return_policy || product.returnPolicy) === 'NON_RETURNABLE' ? '#b91c1c' : '#15803d'
           }}>
             {(product.return_policy || product.returnPolicy) === 'NON_RETURNABLE' ? 'Non-Returnable' : 'Returnable'}
+          </span>
+        )}
+        {!isFuture && stockQty != null && (
+          <span style={{
+            display: 'inline-block', marginTop: 4, marginLeft: 4, padding: '2px 8px', borderRadius: 10,
+            fontSize: '.68rem', fontWeight: 600,
+            background: stockQty <= 0 ? '#fee2e2' : stockQty <= 10 ? '#fef3c7' : '#dcfce7',
+            color: stockQty <= 0 ? '#b91c1c' : stockQty <= 10 ? '#92400e' : '#15803d'
+          }}>
+            {stockQty <= 0 ? 'Out of Stock' : stockQty <= 10 ? `Only ${stockQty} left` : 'In Stock'}
           </span>
         )}
         

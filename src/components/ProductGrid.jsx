@@ -27,10 +27,18 @@ if (typeof document !== 'undefined' && !document.getElementById('shimmer-styles'
 
 const ProductCardMemo = memo(ProductCard);
 
-export default function ProductGrid({ search, onOpenReviews, onOpenCart }) {
+export default function ProductGrid({ search, onOpenReviews, onOpenCart, categories: categoriesProp, activeCat: activeCatProp, onCategoryChange }) {
   const { products: initialProducts, loaded, backendDown, layout } = useSite();
   const [products, setProducts] = useState([]);
-  const [activeCat, setActiveCat] = useState('All');
+  // Controlled when the parent (HomePage) owns the selection so the circular
+  // category section and these filter buttons stay in sync; internal fallback
+  // keeps the component usable standalone.
+  const [internalCat, setInternalCat] = useState('All');
+  const activeCat = activeCatProp !== undefined ? activeCatProp : internalCat;
+  const setActiveCat = (c) => {
+    setInternalCat(c);
+    if (onCategoryChange) onCategoryChange(c);
+  };
   const [loading, setLoading] = useState(true);
   const [localSearch, setLocalSearch] = useState(search || '');
   const [showTimeoutMessage, setShowTimeoutMessage] = useState(false);
@@ -53,11 +61,13 @@ export default function ProductGrid({ search, onOpenReviews, onOpenCart }) {
   // Determine products per row based on screen width
   const productsPerRow = windowWidth < 768 ? productsPerRowMobile : windowWidth < 1024 ? productsPerRowTablet : productsPerRowDesktop;
   
-  // Fetch categories from backend to ensure synchronization with admin-created categories
-  const [categories, setCategories] = useState(['All']);
+  // Categories come from HomePage when provided (single shared fetch);
+  // otherwise fetch them here for standalone usage.
+  const [internalCategories, setInternalCategories] = useState(['All']);
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
 
   useEffect(() => {
+    if (categoriesProp !== undefined) return; // parent supplies categories
     const fetchCategories = async () => {
       try {
         const { data } = await api.get('/products/categories');
@@ -81,17 +91,21 @@ export default function ProductGrid({ search, onOpenReviews, onOpenCart }) {
         
         // Only update if we have categories (prevent empty response overwriting successful response)
         if (categoryNames.length > 0 || !categoriesLoaded) {
-          setCategories(['All', ...categoryNames]);
+          setInternalCategories(['All', ...categoryNames]);
           setCategoriesLoaded(true);
         }
       } catch (error) {
         console.error('Failed to load categories:', error);
         // Fallback to hardcoded categories on error
-        setCategories(['All', 'Dairy', 'Grains', 'Natural', 'Oils', 'Pickles', 'Spices', 'Sweets', 'Vegetables']);
+        setInternalCategories(['All', 'Dairy', 'Grains', 'Natural', 'Oils', 'Pickles', 'Spices', 'Sweets', 'Vegetables']);
       }
     };
     fetchCategories();
-  }, []);
+  }, [categoriesProp]);
+
+  const categories = categoriesProp !== undefined
+    ? ['All', ...categoriesProp.filter((c) => c !== 'All')]
+    : internalCategories;
   
   // Show timeout message after 5 seconds if still loading
   useEffect(() => {
@@ -239,7 +253,15 @@ export default function ProductGrid({ search, onOpenReviews, onOpenCart }) {
             )}
           </>
         ) : uniqueCurrent.length === 0 ? (
-          <div className="empty-grid"><p>No products available in this category.</p></div>
+          <div className="empty-grid">
+            <p>
+              {localSearch
+                ? `No products found for "${localSearch}"${activeCat !== 'All' ? ` in ${activeCat}` : ''}.`
+                : activeCat !== 'All'
+                  ? `No products available in ${activeCat} yet.`
+                  : 'No products available right now.'}
+            </p>
+          </div>
         ) : (
           uniqueCurrent.map((p) => (
             <ProductCardMemo key={p.id} product={p} onOpenReviews={onOpenReviews} onOpenCart={onOpenCart} />
