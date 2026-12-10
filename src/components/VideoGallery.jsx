@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useSite } from '../context/SiteContext.jsx';
-import { getVideoThumbnailUrl, getOptimizedProductImageUrl, getImageDimensions } from '../utils/imageOptimizer.js';
+import { getVideoThumbnailUrl, getOptimizedProductImageUrl } from '../utils/imageOptimizer.js';
 import VideoPlayerModal from './VideoPlayerModal.jsx';
 
 // Add shimmer animation for skeleton loading
@@ -48,7 +48,7 @@ if (typeof document !== 'undefined' && !document.getElementById('shimmer-styles'
 }
 
 export default function VideoGallery({ onOpenCart }) {
-  const { videos: initialVideos, loaded, backendDown, layout } = useSite();
+  const { videos: initialVideos, products: siteProducts, loaded, backendDown, layout } = useSite();
   const [mounted, setMounted] = useState(false);
   const carouselRef = useRef(null);
   const videoRefs = useRef({});
@@ -100,17 +100,47 @@ export default function VideoGallery({ onOpenCart }) {
     }
   };
 
-  const scrollLeft = () => {
-    if (carouselRef.current) {
-      carouselRef.current.scrollBy({ left: -320, behavior: 'smooth' });
-    }
+  // Scroll one card-width at a time for smooth carousel paging
+  const scrollByCards = (direction) => {
+    const el = carouselRef.current;
+    if (!el) return;
+    const card = el.querySelector('.video-card');
+    const step = card ? card.offsetWidth + 20 : 320;
+    el.scrollBy({ left: direction * step, behavior: 'smooth' });
   };
 
-  const scrollRight = () => {
-    if (carouselRef.current) {
-      carouselRef.current.scrollBy({ left: 320, behavior: 'smooth' });
-    }
+  const scrollLeft = () => scrollByCards(-1);
+  const scrollRight = () => scrollByCards(1);
+
+  // Resolve the product attached to a video. The backend now embeds
+  // `video.product`; fall back to matching productId against the homepage
+  // product list so the card still renders if enrichment is unavailable.
+  const resolveProduct = (video) => {
+    if (video.product) return video.product;
+    const pid = video.productId ?? video.product_id;
+    if (pid == null) return null;
+    return (siteProducts || []).find((p) => String(p.id) === String(pid)) || null;
   };
+
+  // Muted looping playback: only play videos currently in the viewport so
+  // several carousel items don't stream at once.
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const el = entry.target;
+        if (entry.isIntersecting) {
+          const p = el.play();
+          if (p && p.catch) p.catch(() => {});
+        } else {
+          el.pause();
+        }
+      });
+    }, { threshold: 0.5 });
+    Object.values(videoRefs.current).forEach((el) => {
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, [videos]);
 
   const [posterStates, setPosterStates] = useState({});
 
@@ -302,6 +332,7 @@ export default function VideoGallery({ onOpenCart }) {
             const posterUrl = getPosterUrl(video);
             const posterState = posterStates[video.id];
             const showPlaceholder = !posterUrl || posterState === 'error';
+            const product = resolveProduct(video);
 
             return (
               <div key={video.id} className="video-card">
@@ -323,12 +354,15 @@ export default function VideoGallery({ onOpenCart }) {
                     </div>
                   ) : (
                     <>
-                      {/* Video element with click-to-play */}
+                      {/* Muted looping vertical video; IntersectionObserver
+                          plays only visible cards. Click opens full player. */}
                       <video
-                        ref={(el) => videoRefs.current[video.id] = el}
+                        ref={(el) => { videoRefs.current[video.id] = el; }}
                         src={getVideoUrlFromVideo(video)}
                         poster={posterUrl}
-                        preload="none"
+                        preload="metadata"
+                        autoPlay
+                        loop
                         muted
                         playsInline
                         width="280"
@@ -337,12 +371,11 @@ export default function VideoGallery({ onOpenCart }) {
                           width: '100%',
                           height: '100%',
                           objectFit: 'cover',
-                          cursor: 'pointer',
-                          aspectRatio: getImageDimensions('9/16', 280)
+                          cursor: 'pointer'
                         }}
                       />
                       
-                      {/* Play overlay */}
+                      {/* Play overlay — click for sound / full player */}
                       <div 
                         style={{
                           position: 'absolute',
@@ -360,6 +393,10 @@ export default function VideoGallery({ onOpenCart }) {
                           transition: 'transform 0.2s',
                           zIndex: 10
                         }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleVideoClick(e, video);
+                        }}
                         onMouseEnter={(e) => e.currentTarget.style.transform = 'translate(-50%, -50%) scale(1.1)'}
                         onMouseLeave={(e) => e.currentTarget.style.transform = 'translate(-50%, -50%) scale(1)'}
                       >
@@ -371,97 +408,44 @@ export default function VideoGallery({ onOpenCart }) {
                       </div>
                     </>
                   )}
-                  
-                  {/* Product Tag - Fixed design at bottom */}
-                  {video.product && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        bottom: '12px',
-                        left: '12px',
-                        right: '12px',
-                        backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                        borderRadius: '8px',
-                        padding: '8px 12px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '10px',
-                        cursor: 'pointer',
-                        zIndex: 20,
-                        backdropFilter: 'blur(10px)',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleProductClick(e, video.product);
-                      }}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`View ${video.product.name}`}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          handleProductClick(e, video.product);
-                        }
-                      }}
-                    >
-                      {video.product.img_url || video.product.imgUrl ? (
-                        <img
-                          src={getOptimizedProductImageUrl(video.product.img_url || video.product.imgUrl, 80, 80)}
-                          alt={video.product.name}
-                          width="40"
-                          height="40"
-                          style={{
-                            width: '40px',
-                            height: '40px',
-                            borderRadius: '6px',
-                            objectFit: 'cover',
-                            flexShrink: 0
-                          }}
-                          loading="lazy"
-                          onError={(e) => {
-                            if (!mounted) return;
-                            e.target.style.display = 'none';
-                          }}
-                        />
-                      ) : (
-                        <div style={{
-                          width: '40px',
-                          height: '40px',
-                          borderRadius: '6px',
-                          backgroundColor: '#f0f0f0',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
-                          fontSize: '12px',
-                          color: '#999'
-                        }}>No Image</div>
-                      )}
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <p style={{
-                          margin: 0,
-                          fontSize: '13px',
-                          fontWeight: '600',
-                          color: '#333',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap'
-                        }}>{video.product.name}</p>
-                        <p style={{
-                          margin: '2px 0 0 0',
-                          fontSize: '12px',
-                          color: '#2d5a27',
-                          fontWeight: '500'
-                        }}>₹{video.product.price}</p>
-                      </div>
+                </div>
+
+                {/* Attached product card — directly below the video */}
+                {product ? (
+                  <button
+                    type="button"
+                    className="video-product-card"
+                    onClick={(e) => handleProductClick(e, product)}
+                    aria-label={`Add ${product.name} to cart`}
+                  >
+                    {product.img_url || product.imgUrl ? (
+                      <img
+                        className="vpc-img"
+                        src={getOptimizedProductImageUrl(product.img_url || product.imgUrl, 96, 96)}
+                        alt={product.name}
+                        loading="lazy"
+                        onError={(e) => { e.target.style.display = 'none'; }}
+                      />
+                    ) : (
+                      <span className="vpc-img vpc-img-fallback" aria-hidden="true">No Image</span>
+                    )}
+                    <span className="vpc-info">
+                      <span className="vpc-name">{product.name}</span>
+                      <span className="vpc-price">
+                        {product.price != null ? `₹${product.price}` : 'Price on request'}
+                        {product.mrp != null && product.price != null && Number(product.mrp) > Number(product.price) && (
+                          <s className="vpc-mrp">₹{product.mrp}</s>
+                        )}
+                      </span>
+                    </span>
+                  </button>
+                ) : (
+                  video.title && (
+                    <div className="video-card-info">
+                      <h4>{video.title}</h4>
                     </div>
-                  )}
-                </div>
-                <div className="video-card-info">
-                  {video.title && <h4>{video.title}</h4>}
-                </div>
+                  )
+                )}
               </div>
             );
           })}
