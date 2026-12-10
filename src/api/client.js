@@ -9,19 +9,26 @@ if (typeof window !== 'undefined') {
 
 // Wake-up mechanism with improved retry logic and AbortController
 let wakeUpPromise = null;
-const WAKEUP_MAX_RETRIES = 2;
-const WAKEUP_TIMEOUT = 30000; // 30 seconds - accommodate Render cold starts
+const WAKEUP_MAX_ATTEMPTS = 6;
+const WAKEUP_TIMEOUT = 45000; // 45s per attempt - Render cold starts can take 30-90s
+const WAKEUP_MAX_TOTAL_MS = 4 * 60 * 1000; // hard cap ~4 minutes
 
 export const wakeUpBackend = async () => {
-  if (wakeUpPromise) return wakeUpPromise; // Already in progress
-  
+  if (wakeUpPromise) return wakeUpPromise; // Already in progress - share it
+
+  const startedAt = Date.now();
   wakeUpPromise = (async () => {
-    for (let attempt = 1; attempt <= WAKEUP_MAX_RETRIES; attempt++) {
+    for (let attempt = 1; attempt <= WAKEUP_MAX_ATTEMPTS; attempt++) {
+      if (Date.now() - startedAt > WAKEUP_MAX_TOTAL_MS) {
+        console.warn('Backend wake-up aborted: exceeded maximum total duration');
+        return false;
+      }
+
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), WAKEUP_TIMEOUT);
-      
+
       try {
-        await axios.get(`${API_BASE}/api/health`, { 
+        await axios.get(`${API_BASE}/api/health`, {
           signal: controller.signal,
           silent: true // Prevent excessive logging
         });
@@ -29,23 +36,30 @@ export const wakeUpBackend = async () => {
         return true;
       } catch (error) {
         clearTimeout(timeoutId);
-        
-        if (error.name === 'CanceledError' || error.code === 'ECONNABORTED') {
-          console.log(`Wake-up attempt ${attempt} timed out (${WAKEUP_TIMEOUT/1000}s), retrying...`);
+
+        const isTimeout = error.name === 'CanceledError' || error.code === 'ECONNABORTED';
+        if (!isTimeout && error.response) {
+          // Got an HTTP response - backend is up, this is a real API error, not a cold start
+          console.warn(`Wake-up got HTTP ${error.response.status} - backend is responding`);
+          return true;
         }
-        
-        if (attempt === WAKEUP_MAX_RETRIES) {
+
+        if (attempt === WAKEUP_MAX_ATTEMPTS) {
           console.warn('Backend wake-up failed after retries:', error.message);
           return false;
         }
-        
-        // Short delay between retries (2 seconds)
-        await new Promise(resolve => setTimeout(resolve, 2000));
+
+        const delay = Math.min(3000 * attempt, 10000); // 3s, 6s, 9s, 10s, 10s
+        console.log(`Wake-up attempt ${attempt} failed (${isTimeout ? 'timeout' : error.message}), retrying in ${delay / 1000}s...`);
+        await new Promise(resolve => setTimeout(resolve, delay));
       }
     }
     return false;
-  })();
-  
+  })().finally(() => {
+    // Always clear so a later call can start a fresh wake-up cycle
+    wakeUpPromise = null;
+  });
+
   return wakeUpPromise;
 };
 
@@ -327,7 +341,24 @@ api.interceptors.response.use(
         return api(config);
       }
     }
-    
+
+    // Network-level failure (no HTTP response at all - e.g. Render free-tier
+    // cold start dropping the connection). For idempotent methods only, wait
+    // for the shared wake-up routine, then retry the request once.
+    // POST/PUT/PATCH/DELETE are never auto-retried here to avoid duplicates.
+    const hadResponse = !!error.response;
+    const isTimeout = error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT' ||
+      error.message?.includes('timeout');
+    const isNetworkError = !hadResponse && error.request && error.name !== 'CanceledError';
+    const isSafeMethod = ['get', 'head', 'options'].includes((config?.method || '').toLowerCase());
+    if ((isNetworkError || isTimeout) && isSafeMethod && !config?.__wakeRetried && !config?.disableRetry) {
+      config.__wakeRetried = true;
+      const awake = await wakeUpBackend();
+      if (awake) {
+        return api(config);
+      }
+    }
+
     // Handle abort errors as user-friendly timeouts
     if (error.code === 'ECONNABORTED' || error.name === 'CanceledError') {
       error.userMessage = 'Request timed out. Please check your connection and try again.';
