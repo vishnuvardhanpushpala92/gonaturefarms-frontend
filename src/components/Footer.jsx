@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSite } from '../context/SiteContext.jsx';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import SupportModal from './SupportModal.jsx';
 
 export default function Footer({ onOpenSupport }) {
@@ -9,6 +9,7 @@ export default function Footer({ onOpenSupport }) {
   const openSupport = onOpenSupport || (() => setLocalSupportOpen(true));
   const { settings, footerLinks, testimonials: initialTestimonials, loaded, layout } = useSite();
   const location = useLocation();
+  const navigate = useNavigate();
   const isAdminPage = location.pathname.startsWith('/admin');
 
   const footerFontSize = settings.ftr_font_size || '14';
@@ -90,7 +91,12 @@ export default function Footer({ onOpenSupport }) {
       return;
     }
 
-    // Handle internal routes
+    // Internal routes — SPA navigation (no full page reload)
+    if (!url.includes('://') && !url.startsWith('mailto:') && !url.startsWith('tel:')) {
+      navigate(url.startsWith('/') ? url : `/${url}`);
+      return;
+    }
+
     window.location.href = url;
   };
 

@@ -12,6 +12,7 @@ import AdminUsersTab from '../components/admin/AdminUsersTab.jsx';
 import AdminContentTab from '../components/admin/AdminContentTab.jsx';
 import AdminSettingsTab from '../components/admin/AdminSettingsTab.jsx';
 import AdminFooterTab from '../components/admin/AdminFooterTab.jsx';
+import AdminPagesTab from '../components/admin/AdminPagesTab.jsx';
 import AdminVideosTab from '../components/admin/AdminVideosTab.jsx';
 import AdminTestimonialsTab from '../components/admin/AdminTestimonialsTab.jsx';
 import AdminWhatsAppTab from '../components/admin/AdminWhatsAppTab.jsx';
@@ -35,6 +36,7 @@ const TABS = [
   { key: 'content', label: 'Content' },
   { key: 'testimonials', label: 'Testimonials' },
   { key: 'footer', label: 'Footer' },
+  { key: 'pages', label: 'Pages' },
   { key: 'data-deletion', label: 'Data Deletion' },
   { key: 'homepage-editor', label: 'Homepage Editor' },
   { key: 'products', label: 'Products' },
@@ -187,6 +189,7 @@ export default function AdminPage() {
       {tab === 'testimonials' && <AdminTestimonialsTab />}
       {tab === 'whatsapp' && <AdminWhatsAppTab />}
       {tab === 'footer' && <AdminFooterTab />}
+      {tab === 'pages' && <AdminPagesTab />}
       {tab === 'homepage-editor' && <AdminHomepageEditorTab />}
       {tab === 'settings' && <AdminSettingsTab />}
       {tab === 'data-deletion' && <AdminDataDeletionTab />}
