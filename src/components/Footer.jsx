@@ -1,12 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useSite } from '../context/SiteContext.jsx';
 import { useLocation, useNavigate } from 'react-router-dom';
-import SupportModal from './SupportModal.jsx';
 
-export default function Footer({ onOpenSupport }) {
-  const [localSupportOpen, setLocalSupportOpen] = useState(false);
-  // Prefer the parent's handler; fall back to opening the shared SupportModal locally
-  const openSupport = onOpenSupport || (() => setLocalSupportOpen(true));
+export default function Footer() {
   const { settings, footerLinks, testimonials: initialTestimonials, loaded, layout } = useSite();
   const location = useLocation();
   const navigate = useNavigate();
@@ -70,7 +66,7 @@ export default function Footer({ onOpenSupport }) {
 
     // Handle special actions
     if (url === 'support') {
-      openSupport();
+      navigate('/contact-us');
       return;
     }
 
@@ -212,7 +208,7 @@ export default function Footer({ onOpenSupport }) {
           ) : (
             // Default customer care links if none are added
             <>
-              <a href="#" onClick={(e) => { e.preventDefault(); openSupport(); }}>Contact Support</a>
+              <a href="/contact-us" onClick={(e) => handleLinkClick('/contact-us', e)}>Contact Support</a>
               <a href="/faq" onClick={(e) => handleLinkClick('/faq', e)}>FAQ</a>
             </>
           )}
@@ -226,7 +222,6 @@ export default function Footer({ onOpenSupport }) {
       <div className="footer-bottom">
         <span>{settings.footer_text || `© ${new Date().getFullYear()} Go Nature Farms. All rights reserved.`}</span>
       </div>
-      {!onOpenSupport && <SupportModal open={localSupportOpen} onClose={() => setLocalSupportOpen(false)} />}
     </footer>
   );
 }

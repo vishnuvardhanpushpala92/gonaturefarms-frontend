@@ -4,7 +4,6 @@ import CartDrawer from './components/CartDrawer.jsx';
 import FloatingCart from './components/FloatingCart.jsx';
 import WhatsAppFloat from './components/WhatsAppFloat.jsx';
 import FloatingThemePanel from './components/FloatingThemePanel.jsx';
-import SupportModal from './components/SupportModal.jsx';
 import ReviewModal from './components/ReviewModal.jsx';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Header from './components/Header.jsx';
@@ -30,7 +29,6 @@ function MainLayout({ children, showHeader = true }) {
   const [search, setSearch] = useState('');
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [supportOpen, setSupportOpen] = useState(false);
   const [reviewProduct, setReviewProduct] = useState(false);
   const [blinkLogin, setBlinkLogin] = useState(false);
   const [blinkCart, setBlinkCart] = useState(false);
@@ -85,14 +83,14 @@ function MainLayout({ children, showHeader = true }) {
       </div>
       <CartDrawer open={cartOpen} onClose={handleCartClose} onCheckout={() => { handleCartClose(); setCheckoutOpen(true); }} />
       <CheckoutModal open={checkoutOpen} onClose={() => { setCheckoutOpen(false); setCheckoutPrefill(null); }} prefill={checkoutPrefill} />
-      <SupportModal open={supportOpen} onClose={() => setSupportOpen(false)} />
+      {/* Support now lives on the dedicated /contact-us page */}
       <ReviewModal product={reviewProduct} onClose={() => setReviewProduct(null)} />
       <FloatingCart onClick={handleOpenCart} blinkCart={blinkCart} />
       <WhatsAppFloat />
       <FloatingThemePanel />
       <button
         className="btn-support-fab"
-        onClick={() => setSupportOpen(true)}
+        onClick={() => navigate('/contact-us')}
         title="Contact Support"
         aria-label="Contact Support"
       >
