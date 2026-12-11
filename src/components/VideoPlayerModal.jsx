@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { getOptimizedProductImageUrl } from '../utils/imageOptimizer.js';
+import { getYouTubeVideoId, getYouTubeEmbedUrl } from '../utils/youtube.js';
 
 export default function VideoPlayerModal({ video, onClose, onOpenCart }) {
   const { isAuthenticated } = useAuth();
@@ -137,6 +138,8 @@ export default function VideoPlayerModal({ video, onClose, onOpenCart }) {
 
   if (!video) return null;
 
+  const ytId = getYouTubeVideoId(video.file_path || video.filePath);
+
   return (
     <div
       style={{
@@ -194,22 +197,38 @@ export default function VideoPlayerModal({ video, onClose, onOpenCart }) {
           backgroundColor: '#000',
         }}
       >
-        <video
-          ref={videoRef}
-          src={video.file_path || video.filePath}
-          style={{
-            maxWidth: '100%',
-            maxHeight: '100%',
-            width: 'auto',
-            height: 'auto',
-            objectFit: 'contain',
-          }}
-          playsInline
-          onClick={togglePlay}
-        />
+        {ytId ? (
+          <iframe
+            src={getYouTubeEmbedUrl(ytId, true)}
+            title={video.title || 'YouTube video'}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+            style={{
+              width: '100%',
+              height: '100%',
+              border: 'none',
+              backgroundColor: '#000',
+            }}
+          />
+        ) : (
+          <video
+            ref={videoRef}
+            src={video.file_path || video.filePath}
+            style={{
+              maxWidth: '100%',
+              maxHeight: '100%',
+              width: 'auto',
+              height: 'auto',
+              objectFit: 'contain',
+            }}
+            playsInline
+            onClick={togglePlay}
+          />
+        )}
       </div>
 
-      {/* Video Controls */}
+      {/* Video Controls (native file only — YouTube has its own player UI) */}
+      {!ytId && (
       <div
         style={{
           position: 'absolute',
@@ -301,6 +320,7 @@ export default function VideoPlayerModal({ video, onClose, onOpenCart }) {
           />
         </div>
       </div>
+      )}
 
       {/* Linked Product Section */}
       {video.product && (

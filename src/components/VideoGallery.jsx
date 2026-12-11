@@ -5,6 +5,7 @@ import { useCart } from '../context/CartContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useSite } from '../context/SiteContext.jsx';
 import { getVideoThumbnailUrl, getOptimizedProductImageUrl } from '../utils/imageOptimizer.js';
+import { getYouTubeVideoId, getYouTubeThumbnailUrl } from '../utils/youtube.js';
 import VideoPlayerModal from './VideoPlayerModal.jsx';
 
 // Add shimmer animation for skeleton loading
@@ -110,9 +111,24 @@ export default function VideoGallery({ onOpenCart }) {
 
   const [posterStates, setPosterStates] = useState({});
 
-  const handlePosterError = (videoId) => {
+  const handlePosterError = (video) => {
     if (!mounted) return;
-    setPosterStates(prev => ({ ...prev, [videoId]: 'error' }));
+    const ytId = getYouTubeVideoId(video.file_path || video.filePath);
+    setPosterStates(prev => {
+      // YouTube: maxresdefault missing → retry once with hqdefault
+      if (ytId && prev[video.id] !== 'hq') return { ...prev, [video.id]: 'hq' };
+      return { ...prev, [video.id]: 'error' };
+    });
+  };
+
+  // Resolve the thumbnail for a card: YouTube videos use their official
+  // thumbnail (maxres → hq fallback); everything else uses getPosterUrl.
+  const getCardPoster = (video) => {
+    const ytId = getYouTubeVideoId(video.file_path || video.filePath);
+    if (ytId) {
+      return getYouTubeThumbnailUrl(ytId, posterStates[video.id] === 'hq' ? 'hqdefault' : 'maxresdefault');
+    }
+    return getPosterUrl(video);
   };
 
   // Get video URL with proper caching handling
@@ -288,7 +304,7 @@ export default function VideoGallery({ onOpenCart }) {
         </button>
         <div className="video-carousel-track" ref={carouselRef}>
           {videos.map((video) => {
-            const posterUrl = getPosterUrl(video);
+            const posterUrl = getCardPoster(video);
             const posterState = posterStates[video.id];
             const showPlaceholder = !posterUrl || posterState === 'error';
             const product = resolveProduct(video);
@@ -319,6 +335,7 @@ export default function VideoGallery({ onOpenCart }) {
                         src={posterUrl}
                         alt={video.title || 'Go Nature Farms video'}
                         loading="lazy"
+                        onError={() => handlePosterError(video)}
                         style={{
                           width: '100%',
                           height: '100%',
