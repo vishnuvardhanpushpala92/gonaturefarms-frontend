@@ -62,20 +62,23 @@ export default function Footer({ onOpenSupport }) {
     return stars;
   };
 
-  const handleLinkClick = (url, e) => {
+  const handleLinkClick = (link, e) => {
     e.preventDefault();
-    
+    const url = typeof link === 'string' ? link : link?.url;
+    const openInNewTab = typeof link === 'object' && !!link?.openInNewTab;
+    if (!url) return;
+
     // Handle special actions
     if (url === 'support') {
       openSupport();
       return;
     }
-    
+
     if (url === 'scroll') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    
+
     // Handle hash links (scroll to section; fall back to the matching route)
     if (url.startsWith('#')) {
       const element = document.getElementById(url.substring(1));
@@ -86,14 +89,18 @@ export default function Footer({ onOpenSupport }) {
       }
       return;
     }
-    
-    // Handle external URLs - use same-tab navigation
+
+    // External URLs — same tab unless the admin enabled "open in new tab"
     if (url.startsWith('http')) {
-      window.location.href = url;
+      if (openInNewTab) {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      } else {
+        window.location.href = url;
+      }
       return;
     }
 
-    // Internal routes — SPA navigation (no full page reload)
+    // Internal routes — always same-tab SPA navigation (no new tab, no reload)
     if (!url.includes('://') && !url.startsWith('mailto:') && !url.startsWith('tel:')) {
       navigate(url.startsWith('/') ? url : `/${url}`);
       return;
@@ -184,7 +191,7 @@ export default function Footer({ onOpenSupport }) {
             <a 
               key={link.id || `default-${index}`} 
               href={link.url} 
-              onClick={(e) => handleLinkClick(link.url, e)}
+              onClick={(e) => handleLinkClick(link, e)}
             >
               {link.name}
             </a>
@@ -197,7 +204,7 @@ export default function Footer({ onOpenSupport }) {
               <a 
                 key={link.id} 
                 href={link.url} 
-                onClick={(e) => handleLinkClick(link.url, e)}
+                onClick={(e) => handleLinkClick(link, e)}
               >
                 {link.name}
               </a>
