@@ -2,6 +2,7 @@ import React from 'react';
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
 import { useToast } from '../../context/ToastContext.jsx';
+import CircularSpinner from '../CircularSpinner.jsx';
 
 export default function AdminAnalyticsTab() {
   const [data, setData] = useState(null);
@@ -124,7 +125,7 @@ export default function AdminAnalyticsTab() {
     }
   };
 
-  if (loading) return <p>Loading...</p>;
+  if (loading) return <CircularSpinner />;
   if (!data) return <p>No data available</p>;
 
   const { totals, monthly, topProds, recentOrders } = data;

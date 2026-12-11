@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../api/client';
 import { useToast } from '../../context/ToastContext.jsx';
+import CircularSpinner from '../CircularSpinner.jsx';
 
 const REMINDER_TYPES = ['Payment', 'Order', 'Delivery', 'Product', 'Custom'];
 const CUSTOMER_SELECTION_TYPES = ['All Customers', 'Customers who ordered this product', 'Customers who ordered from this category', 'Manually selected'];
@@ -448,7 +449,7 @@ export default function AdminWhatsAppTab() {
 
       <div className="admin-card">
         <h3 style={{ marginBottom: 12 }}>Reminder History</h3>
-        {loading && <p>Loading...</p>}
+        {loading && <CircularSpinner size={32} />}
         {!loading && reminders.length === 0 && <p>No reminders sent yet.</p>}
         <table className="data-table">
           <thead>

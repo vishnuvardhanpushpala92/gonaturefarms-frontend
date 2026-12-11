@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import Modal from './Modal.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import api from '../api/client';
+import CircularSpinner from './CircularSpinner.jsx';
 
 const STATUS_STEPS = ['Placed', 'Confirmed', 'Processing', 'Packed', 'Shipped', 'OutForDelivery', 'Delivered'];
 
@@ -133,7 +134,7 @@ export default function OrdersModal({ open, onClose }) {
         </form>
       )}
 
-      {loading && <p>Loading...</p>}
+      {loading && <CircularSpinner size={32} />}
 
       {!loading && searched && orders.length === 0 && <p>No orders found.</p>}
 

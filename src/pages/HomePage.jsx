@@ -142,7 +142,7 @@ export default function HomePage({ onOpenCart, search }) {
         }}>
           {backendDown 
             ? 'Server is temporarily unavailable. Please check your connection or try again later.'
-            : 'Loading content...'}
+            : 'Still loading — the server is taking longer than expected'}
         </div>
       )}
       

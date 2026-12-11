@@ -2,6 +2,7 @@ import React from 'react';
 import { useState, useEffect, useMemo } from 'react';
 import api from '../../api/client';
 import { useToast } from '../../context/ToastContext.jsx';
+import CircularSpinner from '../CircularSpinner.jsx';
 
 const STATUS_LABEL = { open: 'New', pending: 'Pending', in_progress: 'In Progress', resolved: 'Resolved', rejected: 'Rejected' };
 const STATUSES = ['open', 'pending', 'in_progress', 'resolved', 'rejected'];
@@ -117,7 +118,7 @@ export default function AdminComplaintsInbox() {
           )}
         </div>
 
-        {loading ? <p>Loading…</p> : (
+        {loading ? <CircularSpinner /> : (
           <table className="data-table">
             <thead>
               <tr><th>Ref No.</th><th>Customer</th><th>Mobile</th><th>Order ID</th><th>Category</th><th>Submitted</th><th>Status</th><th></th></tr>

@@ -1,6 +1,7 @@
 import React, { memo, useEffect, useState, useCallback, useRef } from 'react';
 import api from '../api/client';
 import ProductCard from './ProductCard.jsx';
+import CircularSpinner from './CircularSpinner.jsx';
 import { useSite } from '../context/SiteContext.jsx';
 
 // Add shimmer animation for skeleton loading
@@ -244,12 +245,7 @@ export default function ProductGrid({ search, onOpenReviews, onOpenCart, categor
         gap: `${productCardSpacing}px`
       }}>
         {showSkeleton ? (
-          <div className="gnf-spinner-wrap" role="status" aria-live="polite">
-            <div className="gnf-spinner" aria-hidden="true" />
-            <p className="gnf-spinner-text">
-              {showTimeoutMessage ? 'Still loading products…' : 'Loading fresh products…'}
-            </p>
-          </div>
+          <CircularSpinner label="Loading products" />
         ) : error && uniqueCurrent.length === 0 ? (
           <div className="empty-grid">
             <p>{error}</p>

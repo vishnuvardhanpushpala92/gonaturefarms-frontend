@@ -6,6 +6,7 @@ import { useSite } from '../context/SiteContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import api from '../api/client';
 import { getOptimizedProductImageUrl, getImageDimensions } from '../utils/imageOptimizer.js';
+import CircularSpinner from './CircularSpinner.jsx';
 
 // Lazy load lightbox to reduce initial bundle size
 const Lightbox = lazy(() => import('yet-another-react-lightbox'));
@@ -292,7 +293,7 @@ export default function ProductCard({ product, onOpenReviews, onEdit, onDelete, 
 
       {/* Lightbox for image gallery */}
       {isLightboxOpen && (
-        <Suspense fallback={<div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>Loading...</div>}>
+        <Suspense fallback={<div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><CircularSpinner size={56} /></div>}>
           <Lightbox
             slides={allImages.map(img => ({ src: getImageUrl(img) }))}
             index={lightboxIndex}

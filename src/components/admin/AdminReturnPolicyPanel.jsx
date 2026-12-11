@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../api/client';
 import { useToast } from '../../context/ToastContext.jsx';
+import CircularSpinner from '../CircularSpinner.jsx';
 
 /** Return / Non-Returnable policy management, embedded in Admin → Orders. */
 export default function AdminReturnPolicyPanel() {
@@ -59,7 +60,7 @@ export default function AdminReturnPolicyPanel() {
 
       {open && (
         <div style={{ marginTop: 14 }}>
-          {loading ? <p>Loading products…</p> : (
+          {loading ? <CircularSpinner /> : (
             <table className="data-table">
               <thead><tr><th>Product</th><th>Category</th><th>Current Policy</th><th>Set Policy</th><th></th></tr></thead>
               <tbody>

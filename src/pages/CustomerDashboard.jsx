@@ -7,6 +7,7 @@ import OrdersModal from '../components/OrdersModal.jsx';
 import FloatingCart from '../components/FloatingCart.jsx';
 import CartDrawer from '../components/CartDrawer.jsx';
 import CheckoutModal from '../components/CheckoutModalNew.jsx';
+import CircularSpinner from '../components/CircularSpinner.jsx';
 
 export default function CustomerDashboard() {
   const { user, logout } = useAuth();
@@ -176,9 +177,7 @@ export default function CustomerDashboard() {
   if (loading) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '40vh' }}>
-        <div style={{ textAlign: 'center' }}>
-          <p style={{ color: '#6b7280' }}>Loading your account...</p>
-        </div>
+        <CircularSpinner />
       </div>
     );
   }

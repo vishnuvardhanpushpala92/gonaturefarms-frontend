@@ -1,14 +1,12 @@
 import React from 'react';
+import CircularSpinner from './CircularSpinner.jsx';
 
 export default function HomePageSkeleton() {
   return (
     <>
       {/* Hero Slider Skeleton - Fixed height to prevent layout shift */}
       <div style={{ height: '400px', background: '#f0f0f0', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '300px' }}>
-        <div style={{ textAlign: 'center', color: '#999' }}>
-          <div style={{ fontSize: '1.2rem', marginBottom: '10px' }}>Loading...</div>
-          <div style={{ fontSize: '0.9rem' }}>Please wait while we load the content</div>
-        </div>
+        <CircularSpinner />
       </div>
 
       {/* Promo Strip Skeleton - Fixed height */}

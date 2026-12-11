@@ -7,6 +7,7 @@ import { useSite } from '../context/SiteContext.jsx';
 import { getVideoThumbnailUrl, getOptimizedProductImageUrl } from '../utils/imageOptimizer.js';
 import { getYouTubeVideoId, getYouTubeThumbnailUrl } from '../utils/youtube.js';
 import VideoPlayerModal from './VideoPlayerModal.jsx';
+import CircularSpinner from './CircularSpinner.jsx';
 
 // Add shimmer animation for skeleton loading
 const shimmerStyle = `
@@ -210,27 +211,7 @@ export default function VideoGallery({ onOpenCart }) {
         <div className="video-carousel-container">
           <button className="video-nav-btn video-nav-left" disabled>‹</button>
           <div className="video-carousel-track">
-            {/* Skeleton loading cards with vertical aspect ratio */}
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="video-card" style={{ pointerEvents: 'none' }}>
-                <div className="video-card-wrapper" style={{ 
-                  aspectRatio: '9/16',
-                  maxWidth: '280px'
-                }}>
-                  <div className="skeleton-loading" style={{ 
-                    height: '100%', 
-                    borderRadius: '12px'
-                  }} />
-                </div>
-                <div className="video-card-info">
-                  <div className="skeleton-loading" style={{ 
-                    height: '20px', 
-                    borderRadius: '4px',
-                    width: '80%'
-                  }} />
-                </div>
-              </div>
-            ))}
+            <CircularSpinner />
           </div>
           <button className="video-nav-btn video-nav-right" disabled>›</button>
         </div>
@@ -249,7 +230,7 @@ export default function VideoGallery({ onOpenCart }) {
             <p style={{ margin: 0, fontSize: '14px' }}>
               {backendDown 
                 ? 'Server temporarily unavailable. Please refresh the page.'
-                : 'Loading videos... Server is taking longer than expected'}
+                : 'Still loading videos — the server is taking longer than expected'}
             </p>
             <button 
               onClick={() => window.location.reload()}

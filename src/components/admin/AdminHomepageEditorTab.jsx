@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../api/client';
 import { useSite } from '../../context/SiteContext.jsx';
+import CircularSpinner from '../CircularSpinner.jsx';
 
 export default function AdminHomepageEditorTab() {
   const { invalidateCache } = useSite();
@@ -76,7 +77,7 @@ export default function AdminHomepageEditorTab() {
   };
 
   if (loading) {
-    return <div style={{ padding: '20px', textAlign: 'center' }}>Loading...</div>;
+    return <CircularSpinner />;
   }
 
   if (!layout) {

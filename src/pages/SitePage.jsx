@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../api/client';
+import CircularSpinner from '../components/CircularSpinner.jsx';
 
 /**
  * Public renderer for dynamic site pages.
@@ -68,8 +69,8 @@ export default function SitePage() {
 
   if (state === 'loading') {
     return (
-      <div className="section" style={{ padding: '80px 16px', textAlign: 'center' }}>
-        <p style={{ color: 'var(--muted)' }}>Loading page…</p>
+      <div className="section" style={{ padding: '80px 16px', display: 'flex', justifyContent: 'center' }}>
+        <CircularSpinner />
       </div>
     );
   }

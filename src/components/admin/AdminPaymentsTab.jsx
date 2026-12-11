@@ -3,6 +3,7 @@ import api from '../../api/client';
 import { useSite } from '../../context/SiteContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import UpiQrManager from './UpiQrManager.jsx';
+import CircularSpinner from '../CircularSpinner.jsx';
 
 /** Dedicated Payment Settings tab: UPI config, instructions, status, QR. */
 export default function AdminPaymentsTab() {
@@ -142,7 +143,7 @@ export default function AdminPaymentsTab() {
             </div>
           </div>
         ) : (
-          <p style={{ color: 'var(--muted)', fontSize: '.85rem' }}>Loading payment status…</p>
+          <CircularSpinner size={32} />
         )}
       </div>
     </div>

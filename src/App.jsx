@@ -4,6 +4,7 @@ import CartDrawer from './components/CartDrawer.jsx';
 import FloatingCart from './components/FloatingCart.jsx';
 import WhatsAppFloat from './components/WhatsAppFloat.jsx';
 import FloatingThemePanel from './components/FloatingThemePanel.jsx';
+import CircularSpinner from './components/CircularSpinner.jsx';
 import ReviewModal from './components/ReviewModal.jsx';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Header from './components/Header.jsx';
@@ -106,10 +107,8 @@ function MainLayout({ children, showHeader = true }) {
 
 // Loading fallback for lazy-loaded routes
 const PageLoader = () => (
-  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '20vh' }}>
-    <div style={{ textAlign: 'center' }}>
-      <p style={{ color: '#6b7280' }}>Loading...</p>
-    </div>
+  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '40vh' }}>
+    <CircularSpinner />
   </div>
 );
 
