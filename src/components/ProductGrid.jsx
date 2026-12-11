@@ -40,6 +40,7 @@ export default function ProductGrid({ search, onOpenReviews, onOpenCart, categor
     if (onCategoryChange) onCategoryChange(c);
   };
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [localSearch, setLocalSearch] = useState(search || '');
   const [showTimeoutMessage, setShowTimeoutMessage] = useState(false);
   const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1200);
@@ -121,12 +122,15 @@ export default function ProductGrid({ search, onOpenReviews, onOpenCart, categor
 
   const load = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const params = {};
       if (activeCat !== 'All') params.cat = activeCat;
       if (localSearch) params.search = localSearch;
       const { data } = await api.get('/products', { params });
       setProducts(data.products || []);
+    } catch (err) {
+      setError(err?.userMessage || 'Could not load products. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -151,6 +155,7 @@ export default function ProductGrid({ search, onOpenReviews, onOpenCart, categor
     if (loaded && initialProducts.length > 0 && activeCat === 'All' && !localSearch) {
       setProducts(initialProducts);
       setLoading(false);
+      setError(null);
     }
   }, [loaded, initialProducts, activeCat, localSearch]);
 
@@ -172,6 +177,7 @@ export default function ProductGrid({ search, onOpenReviews, onOpenCart, categor
       // Instant client-side filter — same exact `cat` match the backend uses
       setProducts(cached.filter((p) => p.cat === activeCat));
       setLoading(false);
+      setError(null);
     } else {
       load(); // catalog cache not ready yet — fall back to API
     }
@@ -238,48 +244,19 @@ export default function ProductGrid({ search, onOpenReviews, onOpenCart, categor
         gap: `${productCardSpacing}px`
       }}>
         {showSkeleton ? (
-          <>
-            {/* Skeleton loading cards instead of text */}
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="skeleton-loading" style={{
-                height: '300px',
-                borderRadius: '8px'
-              }} />
-            ))}
-            {/* Show timeout message if taking too long */}
-            {showTimeoutMessage && (
-              <div style={{ 
-                gridColumn: '1 / -1', 
-                textAlign: 'center', 
-                padding: '20px',
-                backgroundColor: backendDown ? '#f8d7da' : '#fff3cd',
-                borderRadius: '8px',
-                marginTop: '20px',
-                color: backendDown ? '#721c24' : '#856404'
-              }}>
-                <p style={{ margin: 0, fontSize: '14px' }}>
-                  {backendDown 
-                    ? 'Server temporarily unavailable. Please refresh the page.'
-                    : 'Loading products... Server is taking longer than expected'}
-                </p>
-                <button 
-                  onClick={() => window.location.reload()}
-                  style={{
-                    marginTop: '10px',
-                    padding: '8px 16px',
-                    backgroundColor: backendDown ? '#dc3545' : '#2d5a27',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: '4px',
-                    cursor: 'pointer',
-                    fontSize: '13px'
-                  }}
-                >
-                  Refresh Page
-                </button>
-              </div>
-            )}
-          </>
+          <div className="gnf-spinner-wrap" role="status" aria-live="polite">
+            <div className="gnf-spinner" aria-hidden="true" />
+            <p className="gnf-spinner-text">
+              {showTimeoutMessage ? 'Still loading products…' : 'Loading fresh products…'}
+            </p>
+          </div>
+        ) : error && uniqueCurrent.length === 0 ? (
+          <div className="empty-grid">
+            <p>{error}</p>
+            <button className="btn btn-primary" onClick={load} style={{ marginTop: 12 }}>
+              Retry
+            </button>
+          </div>
         ) : uniqueCurrent.length === 0 ? (
           <div className="empty-grid">
             <p>
