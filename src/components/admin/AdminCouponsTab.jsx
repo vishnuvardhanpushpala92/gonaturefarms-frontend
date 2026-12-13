@@ -9,20 +9,39 @@ export default function AdminCouponsTab() {
   const showToast = useToast();
   const [coupons, setCoupons] = useState([]);
   const [form, setForm] = useState(EMPTY);
+  const [editing, setEditing] = useState(null);
 
   const load = () => api.get('/coupons').then(({ data }) => setCoupons(data.coupons || []));
   useEffect(() => {
     load();
   }, []);
 
-  const create = async (e) => {
+  const startEdit = (c) => {
+    setEditing(c.id);
+    setForm({
+      code: c.code || '',
+      discountType: c.discountType || 'flat',
+      discountValue: c.discountValue ?? '',
+      minOrder: c.minOrder ?? '',
+      maxUses: c.maxUses ?? '',
+      expiresAt: c.expiresAt ? String(c.expiresAt).slice(0, 10) : ''
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const cancelEdit = () => { setEditing(null); setForm(EMPTY); };
+
+  const save = async (e) => {
     e.preventDefault();
     try {
-      const { data } = await api.post('/coupons', { ...form, expiresAt: form.expiresAt || undefined });
-      showToast(data.message || 'Coupon created successfully');
-      if (data.success) { setForm(EMPTY); load(); }
+      const payload = { ...form, expiresAt: form.expiresAt || undefined };
+      const { data } = editing
+        ? await api.put(`/coupons/${editing}`, payload)
+        : await api.post('/coupons', payload);
+      showToast(data.message || (editing ? 'Coupon updated' : 'Coupon created successfully'));
+      if (data.success !== false) { setEditing(null); setForm(EMPTY); load(); }
     } catch (err) {
-      showToast(err?.response?.data?.message || 'Could not create coupon');
+      showToast(err?.response?.data?.message || (editing ? 'Could not update coupon' : 'Could not create coupon'));
     }
   };
 
@@ -50,8 +69,8 @@ export default function AdminCouponsTab() {
   return (
     <div>
       <div className="admin-card">
-        <h3 style={{ marginBottom: 12 }}>New Coupon</h3>
-        <form onSubmit={create}>
+        <h3 style={{ marginBottom: 12 }}>{editing ? 'Edit Coupon' : 'New Coupon'}</h3>
+        <form onSubmit={save}>
           <div className="frow">
             <div className="fg"><label>Code</label><input required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></div>
             <div className="fg"><label>Type</label>
@@ -69,7 +88,8 @@ export default function AdminCouponsTab() {
             <div className="fg"><label htmlFor="coupon-maxuses">Max Uses</label><input id="coupon-maxuses" name="maxUses" type="number" value={form.maxUses} onChange={(e) => setForm({ ...form, maxUses: e.target.value })} /></div>
             <div className="fg"><label htmlFor="coupon-expires">Expires At</label><input id="coupon-expires" name="expiresAt" type="date" value={form.expiresAt} onChange={(e) => setForm({ ...form, expiresAt: e.target.value })} /></div>
           </div>
-          <button className="btn btn-primary">Create Coupon</button>
+          <button className="btn btn-primary">{editing ? 'Update Coupon' : 'Create Coupon'}</button>
+          {editing && <button type="button" className="btn btn-secondary" style={{ marginLeft: 8 }} onClick={cancelEdit}>Cancel</button>}
         </form>
       </div>
 
@@ -85,6 +105,7 @@ export default function AdminCouponsTab() {
               <td>{c.isActive ? 'Yes' : 'No'}</td>
               <td>
                 <button className="btn-e" onClick={() => toggle(c.id)}>{c.isActive ? 'Disable' : 'Enable'}</button>{' '}
+                <button className="btn-e" onClick={() => startEdit(c)}>Edit</button>{' '}
                 <button className="btn-d" onClick={() => remove(c.id)}>Delete</button>
               </td>
             </tr>

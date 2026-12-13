@@ -323,6 +323,19 @@ export default function AdminProductsTab() {
     }
   };
 
+  const renameCategory = async (oldName) => {
+    const newName = window.prompt('Rename category:', oldName);
+    if (!newName || !newName.trim() || newName.trim() === oldName) return;
+    try {
+      const { data } = await api.put(`/admin/categories/${encodeURIComponent(oldName)}`, { name: newName.trim() });
+      showToast(data.message || 'Category renamed');
+      load();
+      invalidateCache();
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to rename category');
+    }
+  };
+
   return (
     <div>
       {/* 1. Add / Edit Product Form */}
@@ -547,7 +560,13 @@ export default function AdminProductsTab() {
             <span key={c} className="pcard-cat" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               {c}
               <button
-                onClick={async () => { await api.delete(`/admin/categories/${encodeURIComponent(c)}`); load(); }}
+                onClick={() => renameCategory(c)}
+                title="Rename category"
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#2563eb', fontSize: '0.85rem' }}
+              >✎</button>
+              <button
+                onClick={async () => { if (window.confirm(`Delete category "${c}"? Products in this category will become uncategorized.`)) { await api.delete(`/admin/categories/${encodeURIComponent(c)}`); load(); } }}
+                title="Delete category"
                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626' }}
               >✕</button>
             </span>

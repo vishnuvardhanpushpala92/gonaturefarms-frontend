@@ -15,6 +15,8 @@ export default function AdminFooterTab() {
   const [saving, setSaving] = useState(false);
   const [supportSettings, setSupportSettings] = useState({});
   const [socialMediaLinks, setSocialMediaLinks] = useState([]);
+  const [editingSocialId, setEditingSocialId] = useState(null);
+  const [editingCategoryId, setEditingCategoryId] = useState(null);
   const [categories, setCategories] = useState([]);
   const [tickets, setTickets] = useState([]);
   const [ticketFilter, setTicketFilter] = useState({ status: '', category: '', search: '' });
@@ -170,19 +172,38 @@ export default function AdminFooterTab() {
     }
   };
 
+  const startEditSocial = (link) => {
+    setEditingSocialId(link.id);
+    setEditingCategoryId(null);
+    setNewLink({ name: link.platform || '', url: link.url || '', category: 'QUICK_LINKS', sortOrder: link.sortOrder ?? 0, enabled: link.enabled !== false, openInNewTab: false, columnHeading: '' });
+  };
+
   const addSocialMediaLink = async () => {
     if (!newLink.name.trim() || !newLink.url.trim()) {
       showToast('Please enter platform and URL');
       return;
     }
     try {
-      await api.post('/admin/social-media', { platform: newLink.name, url: newLink.url, enabled: true, sortOrder: 0 });
-      showToast('Social media link added');
+      if (editingSocialId) {
+        const existing = socialMediaLinks.find(l => l.id === editingSocialId) || {};
+        await api.put(`/admin/social-media/${editingSocialId}`, {
+          id: editingSocialId,
+          platform: newLink.name.trim(),
+          url: newLink.url.trim(),
+          enabled: existing.enabled !== false,
+          sortOrder: existing.sortOrder ?? 0
+        });
+        showToast('Social media link updated');
+      } else {
+        await api.post('/admin/social-media', { platform: newLink.name, url: newLink.url, enabled: true, sortOrder: 0 });
+        showToast('Social media link added');
+      }
+      setEditingSocialId(null);
       setNewLink({ name: '', url: '', category: 'QUICK_LINKS', sortOrder: 0, enabled: true, openInNewTab: false, columnHeading: '' });
       loadSocialMediaLinks();
       invalidateCache();
     } catch (err) {
-      showToast(err?.response?.data?.message || 'Failed to add link');
+      showToast(err?.response?.data?.message || (editingSocialId ? 'Failed to update link' : 'Failed to add link'));
     }
   };
 
@@ -198,19 +219,37 @@ export default function AdminFooterTab() {
     }
   };
 
+  const startEditFaqCategory = (cat) => {
+    setEditingCategoryId(cat.id);
+    setEditingSocialId(null);
+    setNewLink({ name: cat.name || '', url: '', category: 'QUICK_LINKS', sortOrder: cat.sortOrder ?? 0, enabled: cat.enabled !== false, openInNewTab: false, columnHeading: '' });
+  };
+
   const addFaqCategory = async () => {
     if (!newLink.name.trim()) {
       showToast('Please enter category name');
       return;
     }
     try {
-      await api.post('/admin/faqs/categories', { name: newLink.name, description: '', sortOrder: 0, enabled: true });
-      showToast('FAQ category added');
+      if (editingCategoryId) {
+        const existing = categories.find(c => c.id === editingCategoryId) || {};
+        await api.put(`/admin/faqs/categories/${editingCategoryId}`, {
+          name: newLink.name.trim(),
+          description: existing.description || '',
+          sortOrder: existing.sortOrder ?? 0,
+          enabled: existing.enabled !== false
+        });
+        showToast('FAQ category updated');
+      } else {
+        await api.post('/admin/faqs/categories', { name: newLink.name, description: '', sortOrder: 0, enabled: true });
+        showToast('FAQ category added');
+      }
+      setEditingCategoryId(null);
       setNewLink({ name: '', url: '', category: 'QUICK_LINKS', sortOrder: 0, enabled: true, openInNewTab: false, columnHeading: '' });
       loadFaqCategories();
       invalidateCache();
     } catch (err) {
-      showToast(err?.response?.data?.message || 'Failed to add category');
+      showToast(err?.response?.data?.message || (editingCategoryId ? 'Failed to update category' : 'Failed to add category'));
     }
   };
 
@@ -622,7 +661,8 @@ export default function AdminFooterTab() {
               style={{ flex: 1 }}
             />
           </div>
-          <button className="btn btn-primary" onClick={addSocialMediaLink}>Add Link</button>
+          <button className="btn btn-primary" onClick={addSocialMediaLink}>{editingSocialId ? 'Update Link' : 'Add Link'}</button>
+          {editingSocialId && <button className="btn btn-secondary" style={{ marginLeft: 8 }} onClick={() => { setEditingSocialId(null); setNewLink({ name: '', url: '', category: 'QUICK_LINKS', sortOrder: 0, enabled: true, openInNewTab: false, columnHeading: '' }); }}>Cancel</button>}
         </div>
         <div style={{ marginTop: 16 }}>
           <table className="data-table">
@@ -641,6 +681,7 @@ export default function AdminFooterTab() {
                   <td>{link.url}</td>
                   <td>{link.enabled ? '✓' : '✗'}</td>
                   <td>
+                    <button className="btn-e" style={{ marginRight: 6 }} onClick={() => startEditSocial(link)}>Edit</button>
                     <button className="btn-d" onClick={() => deleteSocialMediaLink(link.id)}>Delete</button>
                   </td>
                 </tr>
@@ -661,14 +702,16 @@ export default function AdminFooterTab() {
             placeholder="Category name (e.g., Orders & Payments)"
             style={{ marginBottom: 8 }}
           />
-          <button className="btn btn-primary" onClick={addFaqCategory}>Add Category</button>
+          <button className="btn btn-primary" onClick={addFaqCategory}>{editingCategoryId ? 'Update Category' : 'Add Category'}</button>
+          {editingCategoryId && <button className="btn btn-secondary" style={{ marginLeft: 8 }} onClick={() => { setEditingCategoryId(null); setNewLink({ name: '', url: '', category: 'QUICK_LINKS', sortOrder: 0, enabled: true, openInNewTab: false, columnHeading: '' }); }}>Cancel</button>}
         </div>
         <div style={{ marginTop: 16 }}>
           <h4>Categories</h4>
           {categories && categories.map(cat => (
             <div key={cat.id} style={{ padding: '8px 0', borderBottom: '1px solid #eee' }}>
               {cat.name} - {cat.enabled ? 'Enabled' : 'Disabled'}
-              <button className="btn-d" style={{ marginLeft: 10 }} onClick={() => deleteFaqCategory(cat.id)}>Delete</button>
+              <button className="btn-e" style={{ marginLeft: 10 }} onClick={() => startEditFaqCategory(cat)}>Edit</button>
+              <button className="btn-d" style={{ marginLeft: 6 }} onClick={() => deleteFaqCategory(cat.id)}>Delete</button>
             </div>
           ))}
         </div>

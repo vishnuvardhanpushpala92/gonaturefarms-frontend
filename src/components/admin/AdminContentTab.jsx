@@ -15,7 +15,9 @@ export default function AdminContentTab() {
   const [uploadingSlide, setUploadingSlide] = useState(false);
   const [editingSlide, setEditingSlide] = useState(null);
   const [faqForm, setFaqForm] = useState({ question: '', answer: '' });
+  const [editingFaq, setEditingFaq] = useState(null);
   const [zoneForm, setZoneForm] = useState({ pincode: '', area: '', city: '', state: '', charge: '' });
+  const [editingZone, setEditingZone] = useState(null);
   const [blockForm, setBlockForm] = useState({ title: '', content: '', icon: '', customIcon: '', style: 'info', backgroundColor: '#f8fafb', textColor: '#2d5a27' });
   const [editingBlock, setEditingBlock] = useState(null);
   const [adminFaqs, setAdminFaqs] = useState([]);
@@ -283,14 +285,26 @@ export default function AdminContentTab() {
     }
   };
 
+  const startEditFaq = (f) => {
+    setEditingFaq(f.id);
+    setFaqForm({ question: f.question || '', answer: f.answer || '' });
+  };
+
   const addFaq = async (e) => {
     e.preventDefault();
     try {
-      const { data } = await api.post('/admin/faqs', faqForm);
-      showToast(data.message || 'FAQ added successfully');
-      if (data.success) { setFaqForm({ question: '', answer: '' }); loadAdminFaqs(); invalidateCache(); }
+      const { data } = editingFaq
+        ? await api.put(`/admin/faqs/${editingFaq}`, faqForm)
+        : await api.post('/admin/faqs', faqForm);
+      showToast(data.message || (editingFaq ? 'FAQ updated successfully' : 'FAQ added successfully'));
+      if (data.success !== false) {
+        setFaqForm({ question: '', answer: '' });
+        setEditingFaq(null);
+        loadAdminFaqs();
+        invalidateCache();
+      }
     } catch (err) {
-      showToast(err?.response?.data?.message || 'Failed to add FAQ');
+      showToast(err?.response?.data?.message || (editingFaq ? 'Failed to update FAQ' : 'Failed to add FAQ'));
     }
   };
   const removeFaq = async (id) => {
@@ -303,14 +317,23 @@ export default function AdminContentTab() {
     }
   };
 
+  const startEditZone = (z) => {
+    setEditingZone(z.id);
+    setZoneForm({ pincode: z.pincode || '', area: z.area || '', city: z.city || '', state: z.state || '', charge: z.charge ?? '' });
+  };
+
   const addZone = async (e) => {
     e.preventDefault();
     try {
       const { data } = await api.post('/admin/zones', zoneForm);
-      showToast(data.message || 'Zone added successfully');
-      if (data.success) { setZoneForm({ pincode: '', area: '', city: '', state: '', charge: '' }); reload(); }
+      showToast(data.message || (editingZone ? 'Zone updated successfully' : 'Zone added successfully'));
+      if (data.success) {
+        setZoneForm({ pincode: '', area: '', city: '', state: '', charge: '' });
+        setEditingZone(null);
+        reload();
+      }
     } catch (err) {
-      showToast(err?.response?.data?.message || 'Failed to add zone');
+      showToast(err?.response?.data?.message || (editingZone ? 'Failed to update zone' : 'Failed to add zone'));
     }
   };
   const removeZone = async (id) => {
@@ -558,7 +581,8 @@ export default function AdminContentTab() {
         <form onSubmit={addFaq} style={{ marginTop: 10 }}>
           <div className="fg"><label>Question</label><input required value={faqForm.question} onChange={(e) => setFaqForm({ ...faqForm, question: e.target.value })} /></div>
           <div className="fg"><label>Answer</label><textarea required value={faqForm.answer} onChange={(e) => setFaqForm({ ...faqForm, answer: e.target.value })} /></div>
-          <button className="btn btn-primary">Add FAQ</button>
+          <button className="btn btn-primary">{editingFaq ? 'Update FAQ' : 'Add FAQ'}</button>
+          {editingFaq && <button type="button" className="btn btn-secondary" style={{ marginLeft: 8 }} onClick={() => { setEditingFaq(null); setFaqForm({ question: '', answer: '' }); }}>Cancel</button>}
         </form>
         <table className="data-table" style={{ marginTop: 12 }}>
           <tbody>
@@ -568,7 +592,10 @@ export default function AdminContentTab() {
                   {f.question}
                   {f.pending && <span style={{ marginLeft: 8, padding: '2px 6px', backgroundColor: '#fef3c7', color: '#92400e', borderRadius: 4, fontSize: '0.7rem' }}>Pending</span>}
                 </td>
-                <td><button className="btn-d" onClick={() => removeFaq(f.id)}>Delete</button></td>
+                <td>
+                  <button className="btn-e" style={{ marginRight: 6 }} onClick={() => startEditFaq(f)}>Edit</button>
+                  <button className="btn-d" onClick={() => removeFaq(f.id)}>Delete</button>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -586,12 +613,13 @@ export default function AdminContentTab() {
             <div className="fg"><label htmlFor="zone-city">City</label><input id="zone-city" name="city" value={zoneForm.city} onChange={(e) => setZoneForm({ ...zoneForm, city: e.target.value })} /></div>
             <div className="fg"><label htmlFor="zone-charge">Delivery Charge</label><input id="zone-charge" name="charge" type="number" value={zoneForm.charge} onChange={(e) => setZoneForm({ ...zoneForm, charge: e.target.value })} /></div>
           </div>
-          <button className="btn btn-primary">Save Zone</button>
+          <button className="btn btn-primary">{editingZone ? 'Update Zone' : 'Save Zone'}</button>
+          {editingZone && <button type="button" className="btn btn-secondary" style={{ marginLeft: 8 }} onClick={() => { setEditingZone(null); setZoneForm({ pincode: '', area: '', city: '', state: '', charge: '' }); }}>Cancel</button>}
         </form>
         <table className="data-table" style={{ marginTop: 12 }}>
           <tbody>
             {zones.map((z) => (
-              <tr key={z.id}><td>{z.pincode} — {z.area}, {z.city}</td><td>₹{z.charge}</td><td><button className="btn-d" onClick={() => removeZone(z.id)}>Delete</button></td></tr>
+              <tr key={z.id}><td>{z.pincode} — {z.area}, {z.city}</td><td>₹{z.charge}</td><td><button className="btn-e" style={{ marginRight: 6 }} onClick={() => startEditZone(z)}>Edit</button><button className="btn-d" onClick={() => removeZone(z.id)}>Delete</button></td></tr>
             ))}
           </tbody>
         </table>
