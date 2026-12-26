@@ -27,7 +27,7 @@ export default function SupportContent() {
 
   useEffect(() => {
     setView('form'); setTrackResult(null); setTicketNumber(''); setImages([]);
-    api.get('/support-settings/public')
+    api.get('/support-settings/public', { cacheTtl: 60 * 1000 })
       .then(({ data }) => { if (data?.success) setSupport(data.settings || {}); })
       .catch(() => setSupport({}));
   }, []);

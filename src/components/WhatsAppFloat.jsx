@@ -11,7 +11,7 @@ export default function WhatsAppFloat() {
   const [href, setHref] = useState(null);
 
   useEffect(() => {
-    api.get('/support-settings/public')
+    api.get('/support-settings/public', { cacheTtl: 60 * 1000 })
       .then(({ data }) => {
         const s = data.settings || data;
         const num = (s.whatsapp_number || s.whatsappNumber || '').replace(/\D/g, '');

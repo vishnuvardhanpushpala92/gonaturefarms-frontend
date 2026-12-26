@@ -72,7 +72,7 @@ export default function ProductGrid({ search, onOpenReviews, onOpenCart, categor
     if (categoriesProp !== undefined) return; // parent supplies categories
     const fetchCategories = async () => {
       try {
-        const { data } = await api.get('/products/categories');
+        const { data } = await api.get('/products/categories', { cacheTtl: 5 * 60 * 1000 });
         console.log('=== CATEGORIES API RESPONSE ===');
         console.log('Full response:', data);
         console.log('Categories data:', data.categories);
@@ -121,7 +121,9 @@ export default function ProductGrid({ search, onOpenReviews, onOpenCart, categor
     }
   }, [loading]);
 
+  const loadSeqRef = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -129,11 +131,15 @@ export default function ProductGrid({ search, onOpenReviews, onOpenCart, categor
       if (activeCat !== 'All') params.cat = activeCat;
       if (localSearch) params.search = localSearch;
       const { data } = await api.get('/products', { params });
+      // Ignore stale responses — a newer load() superseded this one
+      if (seq !== loadSeqRef.current) return;
       setProducts(data.products || []);
     } catch (err) {
+      if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') return;
+      if (seq !== loadSeqRef.current) return;
       setError(err?.userMessage || 'Could not load products. Please try again.');
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
   }, [activeCat, localSearch]);
 
@@ -142,7 +148,7 @@ export default function ProductGrid({ search, onOpenReviews, onOpenCart, categor
   const allProductsRef = useRef(null);
   useEffect(() => {
     let cancelled = false;
-    api.get('/products')
+    api.get('/products', { cacheTtl: 30 * 1000 })
       .then(({ data }) => {
         if (!cancelled) allProductsRef.current = data.products || [];
       })

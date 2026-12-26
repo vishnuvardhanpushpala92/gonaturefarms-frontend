@@ -186,7 +186,13 @@ export function SiteProvider({ children }) {
       } catch (error) {
         // Clear timeout on error
         clearTimeout(timeoutId);
-        
+
+        // Intentional cancellation is not a failure — keep existing data
+        if (error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError') {
+          setShowTimeoutMessage(false);
+          return;
+        }
+
         // Don't retry on 404 or 401 errors (these are permanent failures)
         if (error.response?.status === 404 || error.response?.status === 401) {
           setError(error.message || 'Failed to load data. Please check your connection.');

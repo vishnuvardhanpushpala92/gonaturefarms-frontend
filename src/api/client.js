@@ -240,6 +240,52 @@ function transformKeys(data, converter) {
   return data;
 }
 
+// In-flight GET deduplication: identical simultaneous GET requests share
+// one network call. Keyed by URL + params + transform flag.
+const pendingGets = new Map();
+
+// Short-lived cache for public GET endpoints (opt-in via config.cacheTtl).
+const responseCache = new Map();
+const DEFAULT_CACHE_TTL = 60 * 1000;
+
+const getCacheKey = (url, config = {}) =>
+  `${(config.method || 'get').toLowerCase()} ${url} ${JSON.stringify(config.params || {})} ${!!config.skipTransform}`;
+
+const originalGet = api.get.bind(api);
+api.get = (url, config = {}) => {
+  const dedupeKey = getCacheKey(url, config);
+
+  // Serve fresh cached response when caller opted in via cacheTtl
+  const ttl = config.cacheTtl ?? (config.cache ? DEFAULT_CACHE_TTL : 0);
+  if (ttl > 0) {
+    const cached = responseCache.get(dedupeKey);
+    if (cached && Date.now() - cached.ts < ttl) {
+      return Promise.resolve({ ...cached.response, data: cached.data, fromCache: true });
+    }
+  }
+
+  if (pendingGets.has(dedupeKey)) {
+    return pendingGets.get(dedupeKey);
+  }
+
+  const promise = originalGet(url, config)
+    .then((response) => {
+      if (ttl > 0 && response?.data !== undefined) {
+        responseCache.set(dedupeKey, { ts: Date.now(), data: response.data, response });
+        // Bound the cache size
+        if (responseCache.size > 100) {
+          const oldest = responseCache.keys().next().value;
+          responseCache.delete(oldest);
+        }
+      }
+      return response;
+    })
+    .finally(() => pendingGets.delete(dedupeKey));
+
+  pendingGets.set(dedupeKey, promise);
+  return promise;
+};
+
 // Attach token to every request (only for protected endpoints)
 api.interceptors.request.use((config) => {
   const ssToken = sessionStorage.getItem('gnf_token');
@@ -251,14 +297,10 @@ api.interceptors.request.use((config) => {
     config.headers.Authorization = `Bearer ${token}`;
   }
 
-  // Add AbortController for timeout handling (unless custom timeout specified)
-  if (!config.signal && !config.disableAbort) {
-    const controller = new AbortController();
-    config.signal = controller.signal;
-    config.abortController = controller;
-    const timeout = config.timeout || 30000; // Default 30 seconds
-    config.timeoutId = setTimeout(() => controller.abort(), timeout);
-  }
+  // NOTE: no manual AbortController here — axios's own `timeout` option
+  // produces ECONNABORTED (retryable). A manual abort() produces
+  // CanceledError, which bypassed every retry path and surfaced as a
+  // false "server unavailable" during Render cold starts.
 
   if (config.skipTransform) return config;
   if (config.data && !(config.data instanceof FormData)) {
@@ -323,35 +365,39 @@ api.interceptors.response.use(
     if (error.config?.timeoutId) {
       clearTimeout(error.config.timeoutId);
     }
-    
+
     const config = error.config;
-    
-    // Retry logic for timeout errors and network errors
-    if ((error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT' || error.message?.includes('timeout')) && !config?.disableRetry) {
-      const retryCount = config?.__retryCount || 0;
-      const maxRetries = 2;
-      
-      if (retryCount < maxRetries) {
-        config.__retryCount = retryCount + 1;
-        const delay = 1000 * Math.pow(2, retryCount); // 1s, 2s
-        
-        console.log(`Retrying request after ${delay}ms (attempt ${retryCount + 1}/${maxRetries}):`, config.url);
-        
-        await new Promise(resolve => setTimeout(resolve, delay));
-        return api(config);
-      }
+
+    // Intentional cancellation (component unmount, navigation, dedup supersede):
+    // reject silently — never retry, never surface as a server failure.
+    if (axios.isCancel(error) || error.code === 'ERR_CANCELED') {
+      return Promise.reject(error);
     }
 
-    // Network-level failure (no HTTP response at all - e.g. Render free-tier
-    // cold start dropping the connection). For idempotent methods only, wait
-    // for the shared wake-up routine, then retry the request once.
-    // POST/PUT/PATCH/DELETE are never auto-retried here to avoid duplicates.
-    const hadResponse = !!error.response;
+    const method = (config?.method || 'get').toLowerCase();
+    const isSafeMethod = ['get', 'head', 'options'].includes(method);
+    const NEVER_RETRY_STATUSES = [400, 401, 403, 404];
+    const RETRYABLE_STATUSES = [502, 503, 504];
+    const status = error.response?.status;
+
+    // Never retry client errors or requests that already produced a
+    // definitive non-retryable HTTP response.
+    const isPermanentFailure = status && NEVER_RETRY_STATUSES.includes(status);
+
     const isTimeout = error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT' ||
       error.message?.includes('timeout');
-    const isNetworkError = !hadResponse && error.request && error.name !== 'CanceledError';
-    const isSafeMethod = ['get', 'head', 'options'].includes((config?.method || '').toLowerCase());
-    if ((isNetworkError || isTimeout) && isSafeMethod && !config?.__wakeRetried && !config?.disableRetry) {
+    const isNetworkError = !error.response && !!error.request;
+    const isRetryableStatus = !!status && RETRYABLE_STATUSES.includes(status);
+
+    const isRetryable = isSafeMethod && !isPermanentFailure && !config?.disableRetry &&
+      (isTimeout || isNetworkError || isRetryableStatus);
+
+    // Cold-start path (runs FIRST, once per request): on a network-level or
+    // timeout failure for a safe method, await the shared wake-up routine —
+    // all concurrent failing requests share the same wakeUpPromise — then
+    // retry immediately against the now-warm backend.
+    if (isSafeMethod && !isPermanentFailure && (isNetworkError || isTimeout) &&
+        !config?.__wakeRetried && !config?.disableRetry) {
       config.__wakeRetried = true;
       const awake = await wakeUpBackend();
       if (awake) {
@@ -359,8 +405,30 @@ api.interceptors.response.use(
       }
     }
 
-    // Handle abort errors as user-friendly timeouts
-    if (error.code === 'ECONNABORTED' || error.name === 'CanceledError') {
+    // Exponential backoff with jitter for remaining retryable failures.
+    // Safe methods only — POST/PUT/PATCH/DELETE are never auto-retried
+    // to avoid duplicate orders, payments, or content writes.
+    if (isRetryable) {
+      const retryCount = config?.__retryCount || 0;
+      const maxRetries = 3;
+
+      if (retryCount < maxRetries) {
+        config.__retryCount = retryCount + 1;
+        const base = 1000 * Math.pow(2, retryCount); // 1s, 2s, 4s
+        const delay = base + Math.floor(Math.random() * 500); // jitter
+
+        if (!config?.silent) {
+          console.log(`Retrying ${method.toUpperCase()} ${config.url} in ${delay}ms (attempt ${retryCount + 1}/${maxRetries})`);
+        }
+
+        await new Promise(resolve => setTimeout(resolve, delay));
+        return api(config);
+      }
+    }
+
+    // Handle abort/timeout errors as user-friendly timeouts
+    if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT' ||
+        error.message?.includes('timeout')) {
       error.userMessage = 'Request timed out. Please check your connection and try again.';
     }
     
